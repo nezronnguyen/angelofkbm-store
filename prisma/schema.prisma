@@ -1,0 +1,392 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum MarketplaceSection {
+  FIVEM
+  MINECRAFT
+  ROBLOX
+  DISCORD_STORE
+  SERVICES
+  DIGITAL
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum DeliveryStatus {
+  PENDING
+  IN_PROGRESS
+  DELIVERED
+}
+
+enum PaymentMethod {
+  MANUAL_BANK_TRANSFER
+  PAYMENT_GATEWAY
+  DISCORD_TICKET
+  FREE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_CENTS
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+model User {
+  id              String    @id @default(cuid())
+  name            String?
+  email           String    @unique
+  emailVerified   DateTime?
+  image           String?
+  passwordHash    String?
+  role            UserRole  @default(USER)
+  suspended       Boolean   @default(false)
+  discordId       String?   @unique
+  discordUsername String?
+  discordAvatar   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  accounts  Account[]
+  sessions  Session[]
+  orders    Order[]
+  reviews   Review[]
+  wishlists Wishlist[]
+  downloads Download[]
+  tickets   SupportTicket[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Category {
+  id          String             @id @default(cuid())
+  name        String
+  slug        String             @unique
+  marketplace MarketplaceSection
+  description String?
+  icon        String?
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  products Product[]
+
+  @@index([marketplace, sortOrder])
+}
+
+model Product {
+  id                   String             @id @default(cuid())
+  slug                 String             @unique
+  name                 String
+  shortDescription     String
+  description          String             @db.Text
+  marketplace          MarketplaceSection
+  categoryId           String
+  priceCents           Int                @default(0)
+  compareAtCents       Int?
+  discountPercent      Int                @default(0)
+  isFree               Boolean            @default(false)
+  isFeatured           Boolean            @default(false)
+  isTrending           Boolean            @default(false)
+  isDiscordExclusive   Boolean            @default(false)
+  status               ProductStatus      @default(PUBLISHED)
+  creatorName          String             @default("ANGELOFKBM Studio")
+  creatorVerified      Boolean            @default(true)
+  ratingAvg            Float              @default(0)
+  ratingCount          Int                @default(0)
+  salesCount           Int                @default(0)
+  downloadCount        Int                @default(0)
+  thumbnailUrl         String
+  galleryUrls          String[]           @default([])
+  tags                 String[]           @default([])
+  frameworks           String[]           @default([])
+  compatibility        String[]           @default([])
+  features             String[]           @default([])
+  requirements         String[]           @default([])
+  installSteps         String[]           @default([])
+  version              String             @default("1.0.0")
+  fileKey              String?
+  fileSizeLabel        String?
+  estimatedDelivery    String?
+  discordPurchaseUrl   String?
+  discordTicketUrl     String?
+  purchaseInstructions String?            @db.Text
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orderItems OrderItem[]
+  reviews    Review[]
+  wishlists  Wishlist[]
+  downloads  Download[]
+
+  @@index([marketplace, status])
+  @@index([categoryId])
+  @@index([isFeatured, status])
+  @@index([isTrending, status])
+  @@index([createdAt])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  orderNumber     String         @unique
+  userId          String?
+  customerEmail   String
+  customerName    String
+  discordUsername String?
+  status          OrderStatus    @default(PENDING)
+  deliveryStatus  DeliveryStatus @default(PENDING)
+  deliveryNotes   String?        @db.Text
+  paymentMethod   PaymentMethod  @default(MANUAL_BANK_TRANSFER)
+  subtotalCents   Int
+  discountCents   Int            @default(0)
+  totalCents      Int
+  discountCode    String?
+  notes           String?        @db.Text
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items     OrderItem[]
+  payment   Payment?
+  downloads Download[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([customerEmail])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  productId      String
+  productName    String
+  unitPriceCents Int
+  quantity       Int      @default(1)
+  createdAt      DateTime @default(now())
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String        @unique
+  provider          String        @default("manual_bank_transfer")
+  providerRef       String?       @unique
+  amountCents       Int
+  currency          String        @default("USD")
+  status            PaymentStatus @default(PENDING)
+  transferReference String?
+  verifiedById      String?
+  verifiedAt        DateTime?
+  metadata          Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+model Review {
+  id                 String       @id @default(cuid())
+  productId          String
+  userId             String?
+  authorName         String
+  rating             Int
+  title              String?
+  comment            String       @db.Text
+  isVerifiedPurchase Boolean      @default(false)
+  status             ReviewStatus @default(PUBLISHED)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([productId, status, createdAt])
+  @@index([userId])
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+model Download {
+  id               String    @id @default(cuid())
+  userId           String
+  productId        String
+  orderId          String
+  downloadCount    Int       @default(0)
+  maxDownloads     Int       @default(25)
+  lastDownloadedAt DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, orderId])
+  @@index([userId])
+}
+
+model Discount {
+  id            String       @id @default(cuid())
+  code          String       @unique
+  description   String?
+  type          DiscountType @default(PERCENTAGE)
+  value         Int
+  minOrderCents Int          @default(0)
+  maxUses       Int?
+  usedCount     Int          @default(0)
+  active        Boolean      @default(true)
+  startsAt      DateTime?
+  expiresAt     DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([active, code])
+}
+
+model SupportTicket {
+  id                String         @id @default(cuid())
+  ticketNumber      String         @unique
+  userId            String?
+  email             String
+  discordUsername   String?
+  subject           String
+  category          String
+  priority          TicketPriority @default(MEDIUM)
+  status            TicketStatus   @default(OPEN)
+  message           String         @db.Text
+  discordChannelUrl String?
+  adminReply        String?        @db.Text
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model SiteConfig {
+  id                        String   @id @default("default")
+  siteName                  String   @default("ANGELOFKBM STORE")
+  slogan                    String   @default("YOUR WORLD. YOUR GAME. YOUR EXPERIENCE.")
+  announcementText          String?  @default("Launch Season: Use code ANGEL15 for 15% off eligible FiveM & Minecraft releases.")
+  announcementActive        Boolean  @default(true)
+  discordInviteUrl          String   @default("https://discord.gg/angelofkbm")
+  discordTicketUrl          String   @default("https://discord.gg/angelofkbm")
+  discordWebhookEnabled     Boolean  @default(false)
+  notifyNewOrder            Boolean  @default(true)
+  notifyPaymentVerified     Boolean  @default(true)
+  notifySupportTicket       Boolean  @default(true)
+  notifyDelivery            Boolean  @default(true)
+  manualBankName            String?
+  manualBankAccountName     String?
+  manualBankAccountNumber   String?
+  manualBankInstructions    String?  @db.Text
+  updatedAt                 DateTime @updatedAt
+}

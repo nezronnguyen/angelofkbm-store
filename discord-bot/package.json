@@ -1,0 +1,13 @@
+{
+  "name": "angelofkbm-discord-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone persistent Discord Gateway Bot for ANGELOFKBM STORE (deploy on VPS, Railway, or Fly.io — never inside Vercel serverless functions).",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3"
+  }
+}
