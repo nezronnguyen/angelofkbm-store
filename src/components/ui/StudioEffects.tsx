@@ -345,3 +345,54 @@ export function CrimsonAmbientBackdrop() {
     </div>
   );
 }
+
+const STAR_SEEDS = [
+  { left: "6%", top: "14%", size: 2, delay: "0s", dur: "6s", crimson: false },
+  { left: "14%", top: "68%", size: 2.5, delay: "1.2s", dur: "8s", crimson: true },
+  { left: "22%", top: "32%", size: 1.5, delay: "2.4s", dur: "7s", crimson: false },
+  { left: "31%", top: "82%", size: 2, delay: "0.8s", dur: "9s", crimson: false },
+  { left: "41%", top: "19%", size: 2.5, delay: "3.1s", dur: "7.5s", crimson: true },
+  { left: "53%", top: "54%", size: 1.5, delay: "1.8s", dur: "6.5s", crimson: false },
+  { left: "64%", top: "24%", size: 2, delay: "0.4s", dur: "8.5s", crimson: false },
+  { left: "73%", top: "76%", size: 2.5, delay: "2.1s", dur: "7s", crimson: true },
+  { left: "82%", top: "38%", size: 1.5, delay: "1.5s", dur: "9s", crimson: false },
+  { left: "91%", top: "16%", size: 2, delay: "2.9s", dur: "6.8s", crimson: true },
+  { left: "94%", top: "64%", size: 2, delay: "0.9s", dur: "8.2s", crimson: false },
+  { left: "18%", top: "48%", size: 1.5, delay: "3.5s", dur: "7.2s", crimson: false },
+  { left: "47%", top: "88%", size: 2, delay: "2.6s", dur: "8.8s", crimson: true },
+  { left: "67%", top: "11%", size: 1.5, delay: "1.1s", dur: "6.4s", crimson: false },
+  { left: "86%", top: "89%", size: 2.5, delay: "0.3s", dur: "9.2s", crimson: false },
+  { left: "36%", top: "42%", size: 1.5, delay: "2.0s", dur: "7.8s", crimson: true },
+];
+
+/**
+ * Lightweight ambient obsidian starfield + subtle crimson ember particles across the viewport.
+ */
+export function StudioStarfield() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+    >
+      {STAR_SEEDS.map((s, idx) => (
+        <span
+          key={idx}
+          style={{
+            left: s.left,
+            top: s.top,
+            width: `${s.size}px`,
+            height: `${s.size}px`,
+            animationDelay: s.delay,
+            animationDuration: s.dur,
+          }}
+          className={cn(
+            "studio-star-twinkle absolute rounded-full",
+            s.crimson
+              ? "bg-[#FF1E42] shadow-[0_0_8px_rgba(255,30,66,0.9)]"
+              : "bg-white/75 shadow-[0_0_6px_rgba(255,255,255,0.6)]"
+          )}
+        />
+      ))}
+    </div>
+  );
+}

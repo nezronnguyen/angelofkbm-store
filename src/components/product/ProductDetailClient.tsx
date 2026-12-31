@@ -9,6 +9,8 @@ import {
   ArrowUpRight,
   BadgeCheck,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Cpu,
   Download,
@@ -17,6 +19,7 @@ import {
   Layers,
   Loader2,
   MessageSquare,
+  Play,
   ShieldCheck,
   ShoppingCart,
   Star,
@@ -29,6 +32,11 @@ import {
   formatMoney as formatMoneyStatic,
   getMarketplaceLabelLocalized,
 } from "@/lib/i18n";
+import {
+  extractYouTubeId,
+  getYouTubeEmbedUrl,
+  getYouTubeThumbnail,
+} from "@/lib/media";
 import { cn, getMarketplaceRoute } from "@/lib/utils";
 import type { ProductDTO, ReviewDTO } from "@/types/marketplace";
 
@@ -54,13 +62,18 @@ export function ProductDetailClient({
     t,
   } = useStore();
 
-  const gallery =
-    product.galleryUrls.length > 0
-      ? product.galleryUrls
-      : [product.thumbnailUrl];
-  const [activeImage, setActiveImage] = useState(
-    gallery[0] || product.thumbnailUrl || "/branding/hero-banner.webp"
-  );
+  const gallery = useMemo(() => {
+    const base =
+      product.galleryUrls.length > 0
+        ? product.galleryUrls
+        : [product.thumbnailUrl];
+    const unique = Array.from(new Set(base.filter(Boolean)));
+    return unique.length > 0 ? unique : ["/branding/hero-banner.webp"];
+  }, [product.galleryUrls, product.thumbnailUrl]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const activeMedia = gallery[activeIdx] || gallery[0];
+  const activeYtId = extractYouTubeId(activeMedia);
   const [activeTab, setActiveTab] = useState<
     "overview" | "install" | "reviews"
   >("overview");
@@ -170,15 +183,78 @@ export function ProductDetailClient({
         <div className="lg:col-span-8">
           <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0E0C12]">
             <div className="relative aspect-[16/9] w-full bg-[#060609]">
-              <Image
-                src={activeImage}
-                alt={product.name}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-cover"
-              />
-              <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+              {activeYtId ? (
+                playingVideoId === activeYtId ? (
+                  <iframe
+                    src={getYouTubeEmbedUrl(activeYtId, true)}
+                    title={product.name}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full border-0"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPlayingVideoId(activeYtId)}
+                    className="group relative block h-full w-full"
+                  >
+                    <Image
+                      src={getYouTubeThumbnail(activeYtId)}
+                      alt={product.name}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 66vw"
+                      className="object-cover transition duration-500 group-hover:scale-[1.03]"
+                    />
+                    <div className="absolute inset-0 bg-black/35" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="flex h-16 w-20 items-center justify-center rounded-2xl bg-[#FF002B] text-white shadow-[0_0_40px_rgba(255,0,43,0.75)] transition group-hover:scale-110">
+                        <Play className="ml-1 h-7 w-7 fill-white" />
+                      </span>
+                    </div>
+                  </button>
+                )
+              ) : (
+                <Image
+                  src={activeMedia}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover"
+                />
+              )}
+
+              {gallery.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlayingVideoId(null);
+                      setActiveIdx(
+                        (prev) => (prev - 1 + gallery.length) % gallery.length
+                      );
+                    }}
+                    aria-label={t("Ảnh trước", "Previous")}
+                    className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md hover:border-[#E11D48] hover:bg-[#E11D48]/85"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlayingVideoId(null);
+                      setActiveIdx((prev) => (prev + 1) % gallery.length);
+                    }}
+                    aria-label={t("Ảnh tiếp", "Next")}
+                    className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md hover:border-[#E11D48] hover:bg-[#E11D48]/85"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+
+              <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap gap-2">
                 <span className="rounded-lg bg-[#060609]/80 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md">
                   {product.categoryName}
                 </span>
@@ -196,27 +272,46 @@ export function ProductDetailClient({
 
             {gallery.length > 1 && (
               <div className="flex gap-2.5 overflow-x-auto border-t border-white/[0.07] p-3">
-                {gallery.map((img, i) => (
-                  <button
-                    key={`${img}-${i}`}
-                    type="button"
-                    onClick={() => setActiveImage(img)}
-                    className={cn(
-                      "relative h-16 w-28 shrink-0 overflow-hidden rounded-xl border transition",
-                      activeImage === img
-                        ? "border-[#E11D48] ring-2 ring-[#E11D48]/30"
-                        : "border-white/10 opacity-70 hover:opacity-100"
-                    )}
-                  >
-                    <Image
-                      src={img}
-                      alt={`${product.name} ${i + 1}`}
-                      fill
-                      sizes="112px"
-                      className="object-cover"
-                    />
-                  </button>
-                ))}
+                {gallery.map((img, i) => {
+                  const yt = extractYouTubeId(img);
+                  return (
+                    <button
+                      key={`${img}-${i}`}
+                      type="button"
+                      onClick={() => {
+                        setPlayingVideoId(null);
+                        setActiveIdx(i);
+                      }}
+                      className={cn(
+                        "relative h-16 w-28 shrink-0 overflow-hidden rounded-xl border transition",
+                        activeIdx === i
+                          ? "border-[#E11D48] ring-2 ring-[#E11D48]/30"
+                          : "border-white/10 opacity-70 hover:opacity-100"
+                      )}
+                    >
+                      {yt ? (
+                        <div className="relative flex h-full w-full items-center justify-center bg-[#141118]">
+                          <Image
+                            src={getYouTubeThumbnail(yt)}
+                            alt="Video"
+                            fill
+                            sizes="112px"
+                            className="object-cover opacity-55"
+                          />
+                          <Play className="relative h-5 w-5 fill-white text-white" />
+                        </div>
+                      ) : (
+                        <Image
+                          src={img}
+                          alt={`${product.name} ${i + 1}`}
+                          fill
+                          sizes="112px"
+                          className="object-cover"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

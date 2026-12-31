@@ -212,11 +212,51 @@ body {
   animation-play-state: paused;
 }
 
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.16;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(0, -10px, 0) scale(1.25);
+  }
+}
+
+.studio-star-twinkle {
+  animation-name: starTwinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes crimsonRimPulse {
+  0%, 100% {
+    border-color: rgba(225, 29, 72, 0.32);
+    box-shadow:
+      0 32px 100px -15px rgba(225, 29, 72, 0.42),
+      0 0 0 1px rgba(255, 30, 66, 0.16);
+  }
+  50% {
+    border-color: rgba(255, 30, 66, 0.62);
+    box-shadow:
+      0 32px 110px -12px rgba(255, 30, 66, 0.56),
+      0 0 0 1px rgba(253, 164, 175, 0.28);
+  }
+}
+
+.modal-crimson-rim {
+  border: 1px solid rgba(225, 29, 72, 0.4);
+  animation: crimsonRimPulse 4.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .crimson-orb-float,
   .crimson-orb-float-delayed,
   .crimson-live-dot,
-  .studio-marquee-track {
+  .studio-marquee-track,
+  .studio-star-twinkle,
+  .modal-crimson-rim {
     animation: none;
   }
   .vault-card:hover,

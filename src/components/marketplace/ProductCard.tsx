@@ -6,11 +6,14 @@ import { motion } from "framer-motion";
 import {
   BadgeCheck,
   Crown,
+  Eye,
   Heart,
+  Play,
   ShoppingCart,
   Star,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
+import { isYouTubeUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import type { ProductDTO } from "@/types/marketplace";
 
@@ -20,9 +23,24 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
-  const { addToCart, toggleWishlist, isWishlisted, formatMoney, t } =
-    useStore();
+  const {
+    addToCart,
+    toggleWishlist,
+    isWishlisted,
+    formatMoney,
+    t,
+    openProductModal,
+  } = useStore();
   const wishlisted = isWishlisted(product.id);
+  const hasVideo = (product.galleryUrls || []).some((u) => isYouTubeUrl(u));
+
+  function handleOpenModal(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    openProductModal(product);
+  }
 
   return (
     <motion.article
@@ -37,15 +55,32 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       className="vault-card group relative flex flex-col overflow-hidden rounded-2xl will-change-transform"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0E0C12]">
-        <Link href={`/product/${product.slug}`} className="block h-full w-full">
+        <Link
+          href={`/product/${product.slug}`}
+          onClick={handleOpenModal}
+          className="block h-full w-full"
+        >
           <Image
             src={product.thumbnailUrl}
             alt={product.name}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover transition duration-500 group-hover:scale-[1.04]"
+            className="object-cover transition duration-500 group-hover:scale-[1.06]"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141118] via-transparent to-black/25" />
+          {/* Huy hiệu Xem nhanh / Video nổi khi rê chuột */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 backdrop-blur-[1px] transition duration-300 group-hover:opacity-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E11D48]/60 bg-[#0B0910]/85 px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_0_24px_rgba(225,29,72,0.55)] backdrop-blur-md">
+              {hasVideo ? (
+                <Play className="h-3.5 w-3.5 fill-[#FF1E42] text-[#FF1E42]" />
+              ) : (
+                <Eye className="h-3.5 w-3.5 text-[#FF1E42]" />
+              )}
+              {hasVideo
+                ? t("Xem Demo & Chi Tiết", "Watch Demo & Details")
+                : t("Xem Nhanh", "Quick Preview")}
+            </span>
+          </div>
         </Link>
 
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -111,6 +146,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
         <Link
           href={`/product/${product.slug}`}
+          onClick={handleOpenModal}
           className="mt-2 line-clamp-2 font-display text-[15px] font-semibold leading-snug text-white transition group-hover:text-[#FDA4AF]"
         >
           {product.name}

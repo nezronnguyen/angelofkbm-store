@@ -15,7 +15,9 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ScrollProgressBar,
   ScrollToTopButton,
+  StudioStarfield,
 } from "@/components/ui/StudioEffects";
+import { ProductQuickViewModal } from "@/components/marketplace/ProductQuickViewModal";
 import {
   CURRENCY_COOKIE,
   DEFAULT_CURRENCY,
@@ -59,6 +61,9 @@ interface StoreContextValue {
     options?: { isFree?: boolean; exact?: boolean }
   ) => string;
   t: (vi: string, en: string) => string;
+  quickViewProduct: ProductDTO | null;
+  openProductModal: (product: ProductDTO) => void;
+  closeProductModal: () => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -91,6 +96,17 @@ function StoreProviderInner({
   const [hydrated, setHydrated] = useState(false);
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const [currency, setCurrencyState] = useState<Currency>(initialCurrency);
+  const [quickViewProduct, setQuickViewProduct] = useState<ProductDTO | null>(
+    null
+  );
+
+  const openProductModal = useCallback((product: ProductDTO) => {
+    setQuickViewProduct(product);
+  }, []);
+
+  const closeProductModal = useCallback(() => {
+    setQuickViewProduct(null);
+  }, []);
 
   const notify = useCallback(
     (text: string, variant: "success" | "info" = "success") => {
@@ -354,6 +370,9 @@ function StoreProviderInner({
       setCurrency,
       formatMoney,
       t,
+      quickViewProduct,
+      openProductModal,
+      closeProductModal,
     }),
     [
       cart,
@@ -375,14 +394,19 @@ function StoreProviderInner({
       setCurrency,
       formatMoney,
       t,
+      quickViewProduct,
+      openProductModal,
+      closeProductModal,
     ]
   );
 
   return (
     <MotionConfig reducedMotion="user">
       <StoreContext.Provider value={value}>
+        <StudioStarfield />
         <ScrollProgressBar />
-        {children}
+        <div className="relative z-10">{children}</div>
+        <ProductQuickViewModal />
         <ScrollToTopButton />
         <div className="pointer-events-none fixed bottom-20 right-5 z-50 flex flex-col gap-2">
           <AnimatePresence>

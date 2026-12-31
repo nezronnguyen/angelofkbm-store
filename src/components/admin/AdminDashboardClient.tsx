@@ -98,6 +98,8 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     compareAtDollars: "",
     isFree: false,
     thumbnailUrl: "/images/prod-fivem-mdt.jpg",
+    youtubeUrl: "",
+    extraGalleryUrls: "",
     frameworks: "QBCore, QBOX, ESX",
     tags: "fivem, script",
     fileKey: "",
@@ -186,7 +188,18 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
             : null,
           isFree: newProd.isFree,
           thumbnailUrl: newProd.thumbnailUrl || "/branding/hero-banner.webp",
-          galleryUrls: [newProd.thumbnailUrl || "/branding/hero-banner.webp"],
+          galleryUrls: Array.from(
+            new Set(
+              [
+                newProd.youtubeUrl.trim(),
+                newProd.thumbnailUrl.trim() || "/branding/hero-banner.webp",
+                ...newProd.extraGalleryUrls
+                  .split(/[\n,]/)
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              ].filter(Boolean)
+            )
+          ),
           frameworks: newProd.frameworks
             .split(",")
             .map((s) => s.trim())
@@ -212,6 +225,8 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
         name: "",
         shortDescription: "",
         description: "",
+        youtubeUrl: "",
+        extraGalleryUrls: "",
       }));
       loadAll();
     } catch {
@@ -809,6 +824,25 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     value={newProd.thumbnailUrl}
                     onChange={(e) =>
                       setNewProd({ ...newProd, thumbnailUrl: e.target.value })
+                    }
+                    className="h-10 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
+                  />
+                  <input
+                    placeholder="Link Video YouTube Demo (tùy chọn, VD: https://youtu.be/...)"
+                    value={newProd.youtubeUrl}
+                    onChange={(e) =>
+                      setNewProd({ ...newProd, youtubeUrl: e.target.value })
+                    }
+                    className="h-10 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
+                  />
+                  <input
+                    placeholder="Ảnh phụ Gallery cách nhau dấu phẩy (tùy chọn)"
+                    value={newProd.extraGalleryUrls}
+                    onChange={(e) =>
+                      setNewProd({
+                        ...newProd,
+                        extraGalleryUrls: e.target.value,
+                      })
                     }
                     className="h-10 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
                   />
