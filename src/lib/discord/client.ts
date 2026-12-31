@@ -45,7 +45,7 @@ export function isDiscordBotRestConfigured(): boolean {
 export function getPublicDiscordInvite(): string {
   return (
     process.env.NEXT_PUBLIC_DISCORD_INVITE?.trim() ||
-    "https://discord.gg/angelofkbm"
+    "https://discord.gg/angelofbkm"
   );
 }
 
@@ -65,15 +65,16 @@ async function sendDiscordWebhookEmbed(embed: DiscordEmbed): Promise<boolean> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        username: "ANGELOFKBM STORE",
+        username: "ANGELOFBKM STORE",
         embeds: [
           {
             ...embed,
-            footer: embed.footer ?? { text: "ANGELOFKBM STORE • Automated System" },
+            footer: embed.footer ?? { text: "ANGELOFBKM STUDIO • Hệ thống tự động" },
             timestamp: embed.timestamp ?? new Date().toISOString(),
           },
         ],
       }),
+      signal: AbortSignal.timeout(4000),
     });
     return response.ok;
   } catch (error) {
@@ -93,7 +94,7 @@ export async function notifyDiscordNewOrder(params: {
 }): Promise<boolean> {
   return sendDiscordWebhookEmbed({
     title: `New Order Created — ${params.orderNumber}`,
-    color: 0x8b5cf6,
+    color: 0xe11d48,
     fields: [
       { name: "Customer", value: params.customerName, inline: true },
       {
@@ -154,7 +155,7 @@ export async function notifyDiscordDelivery(params: {
   return sendDiscordWebhookEmbed({
     title: `Order Delivered — ${params.orderNumber}`,
     description: params.deliveryNotes || "Order fulfillment marked as delivered.",
-    color: 0x6366f1,
+    color: 0xdc2626,
     fields: [
       { name: "Customer", value: params.customerName, inline: true },
       {
@@ -215,8 +216,9 @@ export async function assignDiscordCustomerRole(
         method: "PUT",
         headers: {
           Authorization: `Bot ${botToken}`,
-          "X-Audit-Log-Reason": "ANGELOFKBM STORE verified purchase role assignment",
+          "X-Audit-Log-Reason": "ANGELOFBKM STUDIO verified purchase role assignment",
         },
+        signal: AbortSignal.timeout(4000),
       }
     );
 
@@ -245,4 +247,78 @@ export function verifyExternalBotRequest(
   const b = Buffer.from(expected);
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Optionally publishes newly created Website products directly to the AngelOfBKM Management Discord Bot
+ * (`POST /api/products/publish`) so they immediately post into the matching Discord Gian Hàng room
+ * (LAUNCHER, SCRIPT-OTHER, MAPS-OTHER, UI-LAUNCHER-OTHER, MINECRAFT-MODPACK, CÀY-THUÊ, DISCORD-BOT)
+ * and appear inside Purchase Tickets!
+ */
+export async function publishProductToDiscordBot(params: {
+  name: string;
+  slug: string;
+  categorySlug: string;
+  marketplace: string;
+  description: string;
+  priceCents: number;
+  isFree: boolean;
+  thumbnailUrl?: string | null;
+}): Promise<boolean> {
+  const botApiBase = process.env.DISCORD_BOT_API_URL?.trim().replace(/\/$/, "");
+  const botApiSecret = process.env.DISCORD_BOT_API_SECRET?.trim();
+  if (!botApiBase || !botApiSecret) return false;
+
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://angelofkbm-store.vercel.app")
+  ).replace(/\/$/, "");
+  const productUrl = `${siteUrl}/product/${params.slug}`;
+  const imageUrl =
+    params.thumbnailUrl && /^https?:\/\//i.test(params.thumbnailUrl)
+      ? params.thumbnailUrl
+      : params.thumbnailUrl
+        ? `${siteUrl}${params.thumbnailUrl.startsWith("/") ? "" : "/"}${params.thumbnailUrl}`
+        : null;
+
+  const hint = `${params.categorySlug} ${params.marketplace} ${params.name}`.toLowerCase();
+  const mappedCategory =
+    hint.includes("ui") && hint.includes("launcher")
+      ? "ui-launcher-other"
+      : hint.includes("launcher")
+        ? "launcher"
+        : hint.includes("map") || hint.includes("mlo")
+          ? "maps-other"
+          : hint.includes("minecraft") || hint.includes("modpack")
+            ? "minecraft-modpack"
+            : hint.includes("roblox") || hint.includes("boost") || hint.includes("cay")
+              ? "cay-thue"
+              : hint.includes("discord") || hint.includes("bot")
+                ? "discord-bot"
+                : "script-other";
+
+  try {
+    const res = await fetch(`${botApiBase}/api/products/publish`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${botApiSecret}`,
+      },
+      body: JSON.stringify({
+        category: mappedCategory,
+        name: params.name,
+        price: params.isFree || params.priceCents <= 0 ? "Liên hệ Discord" : params.priceCents,
+        description: params.description,
+        imageUrl,
+        url: productUrl,
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+    return res.ok;
+  } catch (error) {
+    console.warn("[Discord Bot Sync] Failed to push product to Discord Bot:", error);
+    return false;
+  }
 }

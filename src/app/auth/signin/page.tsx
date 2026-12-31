@@ -24,7 +24,9 @@ function SignInInner() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(
-    searchParams.get("error") ? "Authentication failed. Check your credentials." : null
+    searchParams.get("error")
+      ? "Đăng nhập thất bại. Vui lòng kiểm tra thông tin hoặc cấu hình cơ sở dữ liệu."
+      : null
   );
 
   async function handleCredentials(e: React.FormEvent) {
@@ -43,8 +45,8 @@ function SignInInner() {
     if (res?.error) {
       setError(
         siteConfig.databaseConnected
-          ? "Invalid email or password (or account suspended)."
-          : "PostgreSQL database is not configured yet. Set DATABASE_URL to enable sign-in."
+          ? "Email hoặc mật khẩu không đúng (hoặc tài khoản đã bị tạm khóa)."
+          : "Website chưa kết nối cơ sở dữ liệu PostgreSQL trên Vercel. Vui lòng gắn Neon Postgres trong tab Storage của Vercel để bật đăng nhập."
       );
       return;
     }
@@ -55,87 +57,88 @@ function SignInInner() {
 
   return (
     <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-12">
-      <div className="rounded-3xl border border-white/[0.08] bg-[#11131B] p-7 shadow-2xl sm:p-8">
+      <div className="rounded-3xl border border-white/[0.08] bg-[#0E0C12] p-7 shadow-2xl sm:p-8">
         <div className="flex justify-center">
           <BrandLogo />
         </div>
-        <h1 className="mt-6 text-center font-display text-2xl font-bold text-white">
-          Sign In to Your Vault
+        <h1 className="text-chrome mt-6 text-center font-display text-2xl font-bold">
+          Đăng Nhập Tài Khoản
         </h1>
-        <p className="mt-1.5 text-center text-xs text-[#9295A5]">
-          Access your orders, verified downloads, wishlist, and Discord link.
+        <p className="mt-1.5 text-center text-xs text-[#9A96A6]">
+          Quản lý đơn hàng, tải xuống sản phẩm, yêu thích và đồng bộ Discord.
         </p>
 
         {!siteConfig.databaseConnected && (
           <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Database preview mode: configure <code>DATABASE_URL</code> and
-              run <code>prisma migrate deploy</code> to activate live user
-              authentication.
+              Chế độ xem trước: chưa kết nối PostgreSQL thật trên Vercel. Hãy
+              gắn <strong>Neon Postgres</strong> (<code>DATABASE_URL</code>) và
+              chạy <code>npx prisma db push</code> để bật đăng nhập.
             </span>
           </div>
         )}
 
-        {/* Discord OAuth2 Button */}
+        {/* Nút Discord OAuth2 */}
         <div className="mt-6">
           <button
             type="button"
-            disabled={!siteConfig.discordOAuthConfigured}
+            disabled={
+              !siteConfig.discordOAuthConfigured || !siteConfig.databaseConnected
+            }
             onClick={() => signIn("discord", { callbackUrl })}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#5865F2] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#4752C4] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <MessageSquare className="h-4 w-4" />
-            Continue with Discord
+            Tiếp Tục Với Discord
           </button>
           {!siteConfig.discordOAuthConfigured && (
-            <p className="mt-1.5 text-center text-[11px] text-[#9295A5]">
-              Set <code>DISCORD_CLIENT_ID</code> &amp;{" "}
-              <code>DISCORD_CLIENT_SECRET</code> in server environment to enable
-              Discord OAuth2.
+            <p className="mt-1.5 text-center text-[11px] text-[#9A96A6]">
+              Cần điền <code>DISCORD_CLIENT_ID</code> &amp;{" "}
+              <code>DISCORD_CLIENT_SECRET</code> để bật đăng nhập Discord.
             </p>
           )}
         </div>
 
         <div className="my-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-white/10" />
-          <span className="text-[11px] uppercase tracking-wider text-[#9295A5]">
-            or sign in with email
+          <span className="text-[11px] uppercase tracking-wider text-[#9A96A6]">
+            hoặc đăng nhập bằng email
           </span>
           <div className="h-px flex-1 bg-white/10" />
         </div>
 
         <form onSubmit={handleCredentials} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-[#D6D8E4]">
-              Email Address
+            <label className="text-xs font-semibold text-[#E5E0EC]">
+              Địa chỉ Email
             </label>
             <div className="relative mt-1.5">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9295A5]" />
+              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A6]" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@domain.com"
-                className="h-11 w-full rounded-xl border border-white/10 bg-[#08090D] pl-10 pr-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+                placeholder="ban@domain.com"
+                className="h-11 w-full rounded-xl border border-white/10 bg-[#060609] pl-10 pr-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-[#D6D8E4]">
-              Password
+            <label className="text-xs font-semibold text-[#E5E0EC]">
+              Mật khẩu
             </label>
             <div className="relative mt-1.5">
-              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9295A5]" />
+              <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A6]" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="h-11 w-full rounded-xl border border-white/10 bg-[#08090D] pl-10 pr-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+                className="h-11 w-full rounded-xl border border-white/10 bg-[#060609] pl-10 pr-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
               />
             </div>
           </div>
@@ -149,20 +152,20 @@ function SignInInner() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8B5CF6] py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED] disabled:opacity-60"
+            className="btn-crimson-glow flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Sign In
+            Đăng Nhập
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#9295A5]">
-          New to ANGELOFKBM STORE?{" "}
+        <p className="mt-6 text-center text-xs text-[#9A96A6]">
+          Chưa có tài khoản ANGELOFBKM STUDIO?{" "}
           <Link
             href="/auth/signup"
-            className="font-semibold text-[#C4B5FD] hover:underline"
+            className="font-semibold text-[#FDA4AF] hover:underline"
           >
-            Create an account
+            Đăng ký ngay
           </Link>
         </p>
       </div>

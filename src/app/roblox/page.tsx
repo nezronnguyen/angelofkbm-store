@@ -19,9 +19,9 @@ import { MarketplaceExplorer } from "@/components/marketplace/MarketplaceExplore
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Roblox Gaming Services — Safe Co-Op Leveling, Quests & Grinding",
+  title: "Dịch Vụ Cày Thuê — Uy Tín, Nhanh Chóng, Bảo Mật 100%",
   description:
-    "Order safe live co-op Roblox leveling, quest completion, dungeon grinding, and game progression services. ANGELOFKBM STORE never asks for or stores Roblox passwords or cookies.",
+    "Dịch vụ cày cấp, vượt ải, săn đồ co-op trực tiếp an toàn tuyệt đối tại ANGELOFBKM STUDIO — không bao giờ yêu cầu mật khẩu hay cookie.",
 };
 
 export default async function RobloxPage() {
@@ -44,9 +44,9 @@ export default async function RobloxPage() {
   return (
     <div className="pb-16">
       <MarketplaceExplorer
-        badgeText="Roblox Gaming Services"
-        title="Roblox Co-Op Services & Progression"
-        subtitle="Fast, transparent leveling, quest completion, dungeon grinding, endgame progression, and custom sessions—delivered strictly via live private-server co-op play."
+        badgeText="Dịch Vụ Cày Thuê"
+        title="Dịch Vụ Cày Thuê & Hỗ Trợ Co-Op"
+        subtitle="Cày cấp, hoàn thành nhiệm vụ, kéo ải và săn trang bị nhanh chóng — hoàn toàn minh bạch, hỗ trợ trực tiếp trong server riêng."
         products={products}
         categories={categories}
         frameworkOptions={[
@@ -54,23 +54,20 @@ export default async function RobloxPage() {
           "Co-Op Squad Carry",
           "1-on-1 Coaching + Co-Op",
         ]}
-        frameworkLabel="Delivery Mode"
+        frameworkLabel="Hình thức thực hiện"
         accentNote={
           <div className="flex flex-col gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                  Zero-Password &amp; Zero-Cookie Safety Policy
+                  Cam Kết Không Mật Khẩu — Không Cookie
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#D6D8E4]">
-                  ANGELOFKBM STORE <strong>never</strong> requests, accepts, or
-                  stores Roblox passwords, 2FA codes, or{" "}
-                  <code className="rounded bg-black/40 px-1 py-0.5 text-[11px]">
-                    .ROBLOSECURITY
-                  </code>{" "}
-                  cookies. Every service runs via live private-server co-op
-                  invites while you remain in full control of your account.
+                <p className="mt-1 text-xs leading-relaxed text-[#E5E0EC]">
+                  ANGELOFBKM STUDIO <strong>không bao giờ</strong> yêu cầu mật
+                  khẩu, mã 2FA hay cookie tài khoản. Toàn bộ dịch vụ thực hiện
+                  trực tiếp qua server riêng co-op để bạn luôn làm chủ tài khoản
+                  100%.
                 </p>
               </div>
             </div>
@@ -81,70 +78,68 @@ export default async function RobloxPage() {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
             >
               <MessageSquare className="h-3.5 w-3.5" />
-              Schedule in Discord
+              Đặt Lịch Qua Discord
             </a>
           </div>
         }
       />
 
-      {/* Transparent Completion & Reviews Section */}
       <section className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-5 md:grid-cols-3">
           {[
             {
               icon: Lock,
-              title: "No Login Sharing Ever",
-              desc: "We only need your public Roblox username and Discord tag to invite you into our VIP private server.",
+              title: "Không Cần Giao Tài Khoản",
+              desc: "Chỉ cần tên nhân vật & Discord để đội ngũ mời bạn vào server riêng VIP hỗ trợ trực tiếp.",
             },
             {
               icon: Clock,
-              title: "Clear Estimated Completion",
-              desc: "Every listing displays exact turnaround windows (30 mins to 24 hours) with live status updates in your ticket.",
+              title: "Tiến Độ Rõ Ràng",
+              desc: "Thời gian hoàn thành minh bạch từ 30 phút – 24 giờ, cập nhật liên tục trong Ticket.",
             },
             {
               icon: MessageSquare,
-              title: "Direct Discord Squad Coordination",
-              desc: "Coordinate raid times, target drops, and custom progression goals directly with verified team leads.",
+              title: "Phối Hợp Trực Tiếp 24/7",
+              desc: "Trao đổi giờ chơi, mục tiêu cày & báo giá gói riêng ngay trên Discord ANGELOFBKM STUDIO.",
             },
           ].map((item) => (
             <div
               key={item.title}
-              className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-5"
+              className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-5"
             >
-              <item.icon className="h-5 w-5 text-[#8B5CF6]" />
+              <item.icon className="h-5 w-5 text-[#FF1E42]" />
               <h3 className="mt-3 font-display text-base font-bold text-white">
                 {item.title}
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#9295A5]">
+              <p className="mt-1.5 text-xs leading-relaxed text-[#9A96A6]">
                 {item.desc}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Service Reviews */}
         <div className="mt-12">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#8B5CF6]">
-                Player Feedback
+              <p className="text-xs font-bold uppercase tracking-wider text-[#FF1E42]">
+                Phản Hồi Khách Hàng
               </p>
               <h2 className="mt-1 font-display text-2xl font-bold text-white">
-                Recent Service Reviews
+                Đánh Giá Dịch Vụ Gần Đây
               </h2>
             </div>
             <Link
               href="/services"
-              className="text-xs font-semibold text-[#C4B5FD] hover:text-white"
+              className="text-xs font-semibold text-[#FDA4AF] hover:text-white"
             >
-              Need a custom Roblox order? →
+              Cần đặt gói riêng? →
             </Link>
           </div>
           <div className="mt-5 grid gap-5 md:grid-cols-3">
             {displayReviews.map((rev) => (
               <div
                 key={rev.id}
-                className="rounded-2xl border border-white/[0.07] bg-[#171923] p-5"
+                className="rounded-2xl border border-white/[0.07] bg-[#141118] p-5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex gap-0.5">
@@ -161,13 +156,13 @@ export default async function RobloxPage() {
                   </div>
                   <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
                     <BadgeCheck className="h-3 w-3" />
-                    Verified
+                    Đã xác thực
                   </span>
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-[#D6D8E4]">
+                <p className="mt-3 text-xs leading-relaxed text-[#E5E0EC]">
                   &ldquo;{rev.comment}&rdquo;
                 </p>
-                <p className="mt-3 text-[11px] font-semibold text-[#9295A5]">
+                <p className="mt-3 text-[11px] font-semibold text-[#9A96A6]">
                   — {rev.authorName}
                 </p>
               </div>

@@ -3,9 +3,9 @@ import { getCategories, getProducts } from "@/lib/data/marketplace";
 import { MarketplaceExplorer } from "@/components/marketplace/MarketplaceExplorer";
 
 export const metadata: Metadata = {
-  title: "Explore Marketplace",
+  title: "Gian Hàng Tổng Hợp",
   description:
-    "Browse every FiveM script, MLO, Minecraft modpack, Roblox co-op service, Discord Store exclusive, and custom engineering release at ANGELOFKBM STORE.",
+    "Khám phá toàn bộ sản phẩm FiveM Launcher, Scripts, Maps/MLO, Minecraft Modpack, Discord Bot & Dịch vụ Cày Thuê của ANGELOFBKM STUDIO.",
 };
 
 export default async function StorePage({
@@ -21,9 +21,9 @@ export default async function StorePage({
 
   return (
     <MarketplaceExplorer
-      badgeText="Unified Storefront"
-      title="Explore ANGELOFKBM Marketplace"
-      subtitle="Search and filter across FiveM, Minecraft, Roblox Services, Discord Store exclusives, and studio development packages."
+      badgeText="Gian Hàng Tổng Hợp"
+      title="Khám Phá Gian Hàng ANGELOFBKM STUDIO"
+      subtitle="Tìm kiếm & lọc nhanh theo danh mục FiveM, Minecraft Modpack, Dịch vụ Cày Thuê, Discord Bot và Thiết kế theo yêu cầu."
       products={products}
       categories={categories}
       frameworkOptions={[
@@ -38,7 +38,7 @@ export default async function StorePage({
         "Paper",
         "Spigot",
       ]}
-      frameworkLabel="Framework / Loader"
+      frameworkLabel="Framework / Nền tảng"
       initialSearch={params.search || ""}
       initialCategory={params.category || "all"}
     />

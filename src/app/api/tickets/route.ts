@@ -5,6 +5,7 @@ import { createTicketSchema } from "@/lib/validation";
 import { generateTicketNumber } from "@/lib/utils";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { notifyDiscordSupportTicket } from "@/lib/discord/client";
+import { dbErrorResponse, parseJsonBody } from "@/lib/api-utils";
 
 export async function GET() {
   if (!isDatabaseConfigured()) {
@@ -12,15 +13,19 @@ export async function GET() {
   }
   const user = await getAuthenticatedUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
   }
 
-  const tickets = await prisma.supportTicket.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return NextResponse.json({ tickets, databaseConnected: true });
+  try {
+    const tickets = await prisma.supportTicket.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ tickets, databaseConnected: true });
+  } catch (error) {
+    console.error("[GET /api/tickets]", error);
+    return dbErrorResponse(error, "Không thể tải danh sách Ticket.");
+  }
 }
 
 export async function POST(request: Request) {
@@ -28,17 +33,28 @@ export async function POST(request: Request) {
   const rl = checkRateLimit(`ticket:${ip}`, 6, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: "Too many support requests. Please wait a minute." },
+      { error: "Bạn gửi quá nhiều yêu cầu hỗ trợ. Vui lòng chờ 1 phút." },
       { status: 429 }
     );
   }
 
   try {
-    const body = await request.json();
-    const parsed = createTicketSchema.safeParse(body);
+    const raw = await parseJsonBody(request);
+    if (!raw.ok) {
+      return NextResponse.json(
+        { error: "Dữ liệu Ticket không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    const parsed = createTicketSchema.safeParse(raw.data);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid support ticket input." },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "Thông tin Ticket hỗ trợ chưa hợp lệ.",
+        },
         { status: 400 }
       );
     }
@@ -47,7 +63,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "PostgreSQL database is not configured yet. Please open a ticket directly in our Discord server while DATABASE_URL is being provisioned.",
+            "Cơ sở dữ liệu PostgreSQL chưa kết nối. Bạn vui lòng mở Ticket trực tiếp trong Server Discord ANGELOFBKM STUDIO để được hỗ trợ ngay 24/7.",
         },
         { status: 503 }
       );
@@ -82,9 +98,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ticket }, { status: 201 });
   } catch (error) {
     console.error("[POST /api/tickets]", error);
-    return NextResponse.json(
-      { error: "Unable to create support ticket right now." },
-      { status: 500 }
-    );
+    return dbErrorResponse(error, "Không thể tạo Ticket hỗ trợ lúc này.");
   }
 }

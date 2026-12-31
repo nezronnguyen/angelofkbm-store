@@ -1,55 +1,55 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "How ANGELOFKBM STORE handles user accounts, Discord OAuth2 profiles, and order records.",
+  title: "Chính Sách Bảo Mật",
+  description:
+    "Cách ANGELOFBKM STUDIO bảo vệ thông tin tài khoản, Discord OAuth2 và lịch sử đơn hàng.",
 };
 
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="rounded-3xl border border-white/[0.08] bg-[#11131B] p-8 sm:p-10">
-        <h1 className="font-display text-3xl font-bold text-white">
-          Privacy Policy
+      <div className="rounded-3xl border border-white/[0.08] bg-[#0E0C12] p-8 sm:p-10">
+        <h1 className="text-chrome font-display text-3xl font-bold">
+          Chính Sách Bảo Mật
         </h1>
         <p className="mt-2 text-xs text-[#9295A5]">
-          Effective Date: December 2026 • ANGELOFKBM STORE
+          Hiệu lực từ: Tháng 12/2026 • ANGELOFBKM STUDIO
         </p>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#B4B7C7]">
           <section>
             <h2 className="font-display text-lg font-bold text-white">
-              1. Information We Collect
+              1. Dữ Liệu Chúng Tôi Thu Thập
             </h2>
             <p className="mt-2">
-              We collect only the account, order, and support information needed
-              to fulfill purchases and verify entitlements: email address,
-              display name, optional Discord OAuth2 profile ID/username/avatar,
-              order history, and support ticket messages.
+              Hệ thống chỉ lưu trữ những thông tin tối thiểu cần thiết để bàn
+              giao đơn hàng và hỗ trợ bảo hành: địa chỉ email, tên hiển thị, ID
+              / tên tài khoản / ảnh đại diện Discord (khi bạn liên kết OAuth2),
+              lịch sử đơn hàng và nội dung Ticket hỗ trợ.
             </p>
           </section>
 
           <section>
             <h2 className="font-display text-lg font-bold text-white">
-              2. Security &amp; Credentials
+              2. Mã Hóa &amp; An Toàn Tài Khoản
             </h2>
             <p className="mt-2">
-              Passwords are salted and hashed using bcrypt before storage. We
-              never store raw credit card numbers, and we strictly prohibit
-              collecting or storing third-party gaming credentials such as
-              Roblox passwords or authentication cookies.
+              Mật khẩu đăng nhập website được băm muối (salted bcrypt) trước khi
+              lưu vào cơ sở dữ liệu. Hệ thống không lưu thông tin thẻ ngân hàng
+              nhạy cảm và tuân thủ nghiêm ngặt quy trình phân quyền quản trị.
             </p>
           </section>
 
           <section>
             <h2 className="font-display text-lg font-bold text-white">
-              3. Discord Integration
+              3. Liên Kết Tài Khoản Discord
             </h2>
             <p className="mt-2">
-              When you link Discord via OAuth2, we request only{" "}
-              <code>identify</code> and <code>email</code> scopes to display
-              your username/avatar and synchronize verified Customer Roles in
-              our community server.
+              Khi bạn đăng nhập bằng Discord OAuth2, hệ thống chỉ xin quyền{" "}
+              <code>identify</code> và <code>email</code> để nhận diện tài khoản
+              và tự động đồng bộ Role Khách Hàng VIP trên Server Discord
+              ANGELOFBKM STUDIO.
             </p>
           </section>
         </div>

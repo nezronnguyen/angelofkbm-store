@@ -33,7 +33,12 @@ interface DashboardOrder {
   totalCents: number;
   createdAt: string;
   payment: { status: string; transferReference: string | null } | null;
-  items: Array<{ id: string; productName: string; quantity: number; unitPriceCents: number }>;
+  items: Array<{
+    id: string;
+    productName: string;
+    quantity: number;
+    unitPriceCents: number;
+  }>;
 }
 
 interface DashboardDownload {
@@ -86,14 +91,58 @@ interface UserDashboardClientProps {
 }
 
 const TABS = [
-  { id: "overview", label: "Profile", icon: User },
-  { id: "orders", label: "Orders", icon: Package },
-  { id: "downloads", label: "Downloads", icon: Download },
-  { id: "wishlist", label: "Wishlist", icon: Heart },
+  { id: "overview", label: "Tổng Quan", icon: User },
+  { id: "orders", label: "Đơn Hàng", icon: Package },
+  { id: "downloads", label: "Tải Xuống", icon: Download },
+  { id: "wishlist", label: "Yêu Thích", icon: Heart },
   { id: "discord", label: "Discord", icon: MessageSquare },
-  { id: "tickets", label: "Tickets", icon: Ticket },
-  { id: "settings", label: "Settings", icon: Settings },
+  { id: "tickets", label: "Ticket Hỗ Trợ", icon: Ticket },
+  { id: "settings", label: "Cài Đặt", icon: Settings },
 ] as const;
+
+function translateStatus(status: string): string {
+  switch (status) {
+    case "PAID":
+      return "Đã thanh toán";
+    case "COMPLETED":
+      return "Hoàn tất";
+    case "PENDING":
+      return "Chờ xác nhận";
+    case "PROCESSING":
+      return "Đang xử lý";
+    case "CANCELLED":
+      return "Đã hủy";
+    case "REFUNDED":
+      return "Đã hoàn tiền";
+    case "FAILED":
+      return "Thất bại";
+    case "OPEN":
+      return "Đang mở";
+    case "IN_PROGRESS":
+      return "Đang xử lý";
+    case "RESOLVED":
+      return "Đã giải quyết";
+    case "CLOSED":
+      return "Đã đóng";
+    default:
+      return status;
+  }
+}
+
+function translatePaymentMethod(method: string): string {
+  switch (method) {
+    case "MANUAL_BANK_TRANSFER":
+      return "Chuyển khoản ngân hàng";
+    case "DISCORD_TICKET":
+      return "Ticket Discord";
+    case "PAYMENT_GATEWAY":
+      return "Cổng thanh toán tự động";
+    case "FREE":
+      return "Miễn phí";
+    default:
+      return method.replaceAll("_", " ");
+  }
+}
 
 export function UserDashboardClient({
   user,
@@ -108,7 +157,7 @@ export function UserDashboardClient({
     TABS.some((t) => t.id === initialTab) ? initialTab : "overview"
   );
 
-  // Settings form
+  // Biểu mẫu cài đặt hồ sơ
   const [displayName, setDisplayName] = useState(user?.name || "");
   const [discordHandle, setDiscordHandle] = useState(
     user?.discordUsername || ""
@@ -138,13 +187,13 @@ export function UserDashboardClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setProfileMsg(data.error || "Could not update profile.");
+        setProfileMsg(data.error || "Không thể cập nhật thông tin tài khoản.");
       } else {
-        setProfileMsg("Profile updated successfully.");
-        notify("Profile saved");
+        setProfileMsg("Đã lưu thông tin tài khoản thành công.");
+        notify("Đã lưu hồ sơ tài khoản");
       }
     } catch {
-      setProfileMsg("Network error saving profile.");
+      setProfileMsg("Lỗi kết nối mạng khi lưu thông tin.");
     } finally {
       setSavingProfile(false);
     }
@@ -157,52 +206,51 @@ export function UserDashboardClient({
       const res = await fetch(`/api/downloads/${downloadId}`);
       const data = await res.json();
       if (!res.ok) {
-        setDownloadFeedback(data.error || "Download unavailable.");
+        setDownloadFeedback(data.error || "Không thể tải tệp lúc này.");
       } else if (data.downloadUrl) {
         window.open(data.downloadUrl, "_blank", "noopener,noreferrer");
-        notify("Secure download started");
+        notify("Đã tạo liên kết tải xuống bảo mật");
       }
     } catch {
-      setDownloadFeedback("Network error requesting secure download.");
+      setDownloadFeedback("Lỗi kết nối mạng khi yêu cầu liên kết tải xuống.");
     } finally {
       setDownloadingId(null);
     }
   }
 
-  // Guest fallback view — still lets guests inspect their saved local wishlist cleanly!
+  // Giao diện dành cho khách chưa đăng nhập — vẫn xem được danh sách yêu thích lưu cục bộ
   if (!user) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-white/[0.08] bg-[#11131B] p-8 text-center">
-          <User className="mx-auto h-10 w-10 text-[#8B5CF6]" />
+        <div className="rounded-3xl border border-white/[0.08] bg-[#0E0C12] p-8 text-center">
+          <User className="mx-auto h-10 w-10 text-[#E11D48]" />
           <h1 className="mt-4 font-display text-2xl font-bold text-white">
-            Sign In to Access Your Full User Dashboard
+            Đăng Nhập Để Truy Cập Trang Tài Khoản
           </h1>
           <p className="mx-auto mt-2 max-w-lg text-sm text-[#9295A5]">
-            Track orders, download verified FiveM &amp; Minecraft assets, link
-            your Discord account for customer role sync, and view support
-            tickets.
+            Theo dõi lịch sử đơn hàng, tải xuống tài nguyên FiveM &amp;
+            Minecraft bản quyền, liên kết Discord nhận Role Khách Hàng và quản
+            lý Ticket hỗ trợ.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               href="/auth/signin?callbackUrl=/dashboard"
-              className="rounded-xl bg-[#8B5CF6] px-6 py-3 text-sm font-semibold text-white hover:bg-[#7C3AED]"
+              className="btn-crimson-glow rounded-xl px-6 py-3 text-sm font-semibold text-white"
             >
-              Sign In
+              Đăng Nhập
             </Link>
             <Link
               href="/auth/signup"
-              className="rounded-xl border border-white/10 bg-[#171923] px-6 py-3 text-sm font-semibold text-white hover:border-[#8B5CF6]"
+              className="rounded-xl border border-white/10 bg-[#141118] px-6 py-3 text-sm font-semibold text-white hover:border-[#E11D48]"
             >
-              Create Account
+              Đăng Ký Tài Khoản
             </Link>
           </div>
         </div>
 
-        {/* Local Guest Wishlist Preview */}
         <section className="mt-12">
           <h2 className="font-display text-xl font-bold text-white">
-            Saved Wishlist ({wishlistedProducts.length})
+            Sản Phẩm Yêu Thích Đã Lưu ({wishlistedProducts.length})
           </h2>
           {wishlistedProducts.length > 0 ? (
             <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -212,8 +260,8 @@ export function UserDashboardClient({
             </div>
           ) : (
             <p className="mt-2 text-sm text-[#9295A5]">
-              You haven&apos;t saved any releases yet. Tap the heart icon on any
-              product card to save it here.
+              Bạn chưa lưu sản phẩm yêu thích nào. Nhấn biểu tượng trái tim trên
+              thẻ sản phẩm để lưu lại tại đây.
             </p>
           )}
         </section>
@@ -223,28 +271,28 @@ export function UserDashboardClient({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* User Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/[0.08] bg-[#11131B] p-6">
+      {/* Tiêu đề người dùng */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/[0.08] bg-[#0E0C12] p-6">
         <div className="flex items-center gap-4">
-          <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-[#171923] ring-1 ring-[#8B5CF6]/40">
+          <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-[#141118] ring-1 ring-[#E11D48]/40">
             {user.discordAvatar || user.image ? (
               <Image
                 src={user.discordAvatar || user.image!}
-                alt={user.name || "User avatar"}
+                alt={user.name || "Ảnh đại diện"}
                 fill
                 sizes="56px"
                 className="object-cover"
               />
             ) : (
-              <User className="h-6 w-6 text-[#C4B5FD]" />
+              <User className="h-6 w-6 text-[#FDA4AF]" />
             )}
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-display text-xl font-bold text-white">
-                {user.name || "Vault Member"}
+                {user.name || "Thành Viên Studio"}
               </h1>
-              <span className="rounded-md bg-[#8B5CF6]/20 px-2 py-0.5 text-[10px] font-bold uppercase text-[#C4B5FD]">
+              <span className="rounded-md bg-[#E11D48]/20 px-2 py-0.5 text-[10px] font-bold uppercase text-[#FDA4AF]">
                 {user.role}
               </span>
             </div>
@@ -256,24 +304,24 @@ export function UserDashboardClient({
           {user.role === "ADMIN" && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B5CF6]/15 px-3.5 py-2 text-xs font-semibold text-[#C4B5FD] ring-1 ring-[#8B5CF6]/40 hover:bg-[#8B5CF6] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E11D48]/15 px-3.5 py-2 text-xs font-semibold text-[#FDA4AF] ring-1 ring-[#E11D48]/40 hover:bg-[#E11D48] hover:text-white"
             >
               <Shield className="h-3.5 w-3.5" />
-              Admin Panel
+              Bảng Quản Trị
             </Link>
           )}
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#171923] px-3.5 py-2 text-xs font-semibold text-[#9295A5] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#141118] px-3.5 py-2 text-xs font-semibold text-[#9295A5] hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Sign Out
+            Đăng Xuất
           </button>
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Thanh Tabs */}
       <div className="mt-6 flex flex-wrap gap-2 border-b border-white/[0.08] pb-4">
         {TABS.map((tab) => (
           <button
@@ -283,8 +331,8 @@ export function UserDashboardClient({
             className={cn(
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition",
               activeTab === tab.id
-                ? "bg-[#8B5CF6] text-white"
-                : "bg-[#11131B] text-[#9295A5] hover:text-white"
+                ? "bg-[#E11D48] text-white"
+                : "bg-[#0E0C12] text-[#9295A5] hover:text-white"
             )}
           >
             <tab.icon className="h-3.5 w-3.5" />
@@ -293,26 +341,26 @@ export function UserDashboardClient({
         ))}
       </div>
 
-      {/* Tab Body */}
+      {/* Nội dung từng Tab */}
       <div className="mt-6">
         {activeTab === "overview" && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Total Orders", value: orders.length },
-              { label: "Verified Downloads", value: downloads.length },
-              { label: "Wishlist Items", value: wishlistedProducts.length },
+              { label: "Tổng Đơn Hàng", value: orders.length },
+              { label: "Tệp Đã Mở Khóa", value: downloads.length },
+              { label: "Sản Phẩm Yêu Thích", value: wishlistedProducts.length },
               {
-                label: "Discord Status",
+                label: "Liên Kết Discord",
                 value: user.discordId
-                  ? "Linked"
+                  ? "Đã liên kết"
                   : user.discordUsername
-                    ? "Handle Set"
-                    : "Not Linked",
+                    ? "Đã nhập tên"
+                    : "Chưa liên kết",
               },
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-5"
+                className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-5"
               >
                 <p className="text-xs text-[#9295A5]">{stat.label}</p>
                 <p className="mt-2 font-display text-2xl font-bold text-white">
@@ -326,15 +374,15 @@ export function UserDashboardClient({
         {activeTab === "orders" && (
           <div className="space-y-4">
             {orders.length === 0 ? (
-              <div className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-10 text-center">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-10 text-center">
                 <p className="text-sm text-[#9295A5]">
-                  You haven&apos;t placed any orders yet.
+                  Bạn chưa có đơn hàng nào.
                 </p>
                 <Link
                   href="/store"
-                  className="mt-4 inline-flex rounded-xl bg-[#8B5CF6] px-4 py-2 text-xs font-semibold text-white"
+                  className="mt-4 inline-flex rounded-xl bg-[#E11D48] px-4 py-2 text-xs font-semibold text-white"
                 >
-                  Explore Store
+                  Khám Phá Gian Hàng
                 </Link>
               </div>
             ) : (
@@ -344,19 +392,19 @@ export function UserDashboardClient({
                 return (
                   <div
                     key={order.id}
-                    className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-5"
+                    className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <Link
                           href={`/orders/${order.orderNumber}`}
-                          className="font-display text-base font-bold text-white hover:text-[#C4B5FD]"
+                          className="font-display text-base font-bold text-white hover:text-[#FDA4AF]"
                         >
                           {order.orderNumber}
                         </Link>
                         <p className="text-xs text-[#9295A5]">
                           {formatDate(order.createdAt)} •{" "}
-                          {order.paymentMethod.replaceAll("_", " ")}
+                          {translatePaymentMethod(order.paymentMethod)}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
@@ -373,7 +421,7 @@ export function UserDashboardClient({
                           ) : (
                             <Clock className="h-3 w-3" />
                           )}
-                          {order.payment?.status || order.status}
+                          {translateStatus(order.payment?.status || order.status)}
                         </span>
                         <span className="font-display text-base font-bold text-white">
                           {formatCurrencyExact(order.totalCents)}
@@ -384,7 +432,7 @@ export function UserDashboardClient({
                       {order.items.map((item) => (
                         <span
                           key={item.id}
-                          className="rounded-lg bg-[#171923] px-2.5 py-1"
+                          className="rounded-lg bg-[#141118] px-2.5 py-1"
                         >
                           {item.productName} × {item.quantity}
                         </span>
@@ -405,40 +453,41 @@ export function UserDashboardClient({
               </div>
             )}
             {downloads.length === 0 ? (
-              <div className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-10 text-center text-sm text-[#9295A5]">
-                No unlocked digital downloads yet. Downloads appear here
-                automatically once payment is verified.
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-10 text-center text-sm text-[#9295A5]">
+                Chưa có tệp tải xuống nào được mở khóa. Tệp sẽ tự động hiển thị
+                tại đây ngay sau khi đơn hàng được xác nhận thanh toán.
               </div>
             ) : (
               downloads.map((dl) => (
                 <div
                   key={dl.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#11131B] p-5"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-5"
                 >
                   <div>
                     <Link
                       href={`/product/${dl.product.slug}`}
-                      className="font-display text-base font-bold text-white hover:text-[#C4B5FD]"
+                      className="font-display text-base font-bold text-white hover:text-[#FDA4AF]"
                     >
                       {dl.product.name}
                     </Link>
                     <p className="mt-0.5 text-xs text-[#9295A5]">
-                      v{dl.product.version} • Order {dl.order.orderNumber} •
-                      Downloads used: {dl.downloadCount}/{dl.maxDownloads}
+                      Phiên bản v{dl.product.version} • Mã đơn{" "}
+                      {dl.order.orderNumber} • Đã tải: {dl.downloadCount}/
+                      {dl.maxDownloads}
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={downloadingId === dl.id}
                     onClick={() => handleDownload(dl.id)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#7C3AED] disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#E11D48] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#BE123C] disabled:opacity-60"
                   >
                     {downloadingId === dl.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Download className="h-3.5 w-3.5" />
                     )}
-                    Secure Download
+                    Tải Xuống Bảo Mật
                   </button>
                 </div>
               ))
@@ -449,8 +498,8 @@ export function UserDashboardClient({
         {activeTab === "wishlist" && (
           <div>
             {wishlistedProducts.length === 0 ? (
-              <div className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-10 text-center text-sm text-[#9295A5]">
-                Your wishlist is empty.
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-10 text-center text-sm text-[#9295A5]">
+                Danh sách yêu thích của bạn đang trống.
               </div>
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -463,24 +512,24 @@ export function UserDashboardClient({
         )}
 
         {activeTab === "discord" && (
-          <div className="max-w-2xl rounded-2xl border border-white/[0.07] bg-[#11131B] p-6">
+          <div className="max-w-2xl rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-6">
             <h2 className="font-display text-lg font-bold text-white">
-              Discord Account Connection
+              Liên Kết Tài Khoản Discord
             </h2>
             <p className="mt-1.5 text-xs text-[#9295A5]">
-              Link your Discord profile to enable automated Customer Role sync
-              and seamless Discord Store ticket lookups.
+              Liên kết hồ sơ Discord để hệ thống tự động cấp Role Khách Hàng VIP
+              khi hoàn tất đơn hàng và đồng bộ hỗ trợ Ticket nhanh chóng.
             </p>
 
-            <div className="mt-5 rounded-xl border border-white/10 bg-[#08090D] p-4 text-sm">
+            <div className="mt-5 rounded-xl border border-white/10 bg-[#060609] p-4 text-sm">
               {user.discordId ? (
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-semibold text-emerald-400">
-                      Connected via Discord OAuth2
+                      Đã liên kết qua Discord OAuth2
                     </p>
                     <p className="mt-1 text-xs text-[#D6D8E4]">
-                      Username: <strong>{user.discordUsername}</strong> • ID:{" "}
+                      Tài khoản: <strong>{user.discordUsername}</strong> • ID:{" "}
                       <code>{user.discordId}</code>
                     </p>
                   </div>
@@ -489,26 +538,29 @@ export function UserDashboardClient({
               ) : (
                 <div className="space-y-3">
                   <p className="text-xs text-[#D6D8E4]">
-                    Current handle on file:{" "}
-                    <strong>{user.discordUsername || "Not set"}</strong>
+                    Tên Discord đã lưu:{" "}
+                    <strong>{user.discordUsername || "Chưa cập nhật"}</strong>
                   </p>
                   <button
                     type="button"
-                    disabled={!siteConfig.discordOAuthConfigured}
+                    disabled={
+                      !siteConfig.discordOAuthConfigured ||
+                      !siteConfig.databaseConnected
+                    }
                     onClick={() =>
                       signIn("discord", { callbackUrl: "/dashboard?tab=discord" })
                     }
                     className="inline-flex items-center gap-2 rounded-xl bg-[#5865F2] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#4752C4] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <MessageSquare className="h-4 w-4" />
-                    Connect Discord OAuth2
+                    Liên Kết Discord OAuth2
                   </button>
-                  {!siteConfig.discordOAuthConfigured && (
+                  {(!siteConfig.discordOAuthConfigured ||
+                    !siteConfig.databaseConnected) && (
                     <p className="text-[11px] text-[#9295A5]">
-                      Discord OAuth2 credentials (<code>DISCORD_CLIENT_ID</code>
-                      /<code>DISCORD_CLIENT_SECRET</code>) are not configured on
-                      this server yet. You can still set your Discord username
-                      in Settings.
+                      Tính năng liên kết Discord OAuth2 yêu cầu kết nối đầy đủ
+                      PostgreSQL và biến môi trường Discord OAuth trên máy chủ.
+                      Bạn vẫn có thể nhập thủ công Tên Discord trong mục Cài Đặt.
                     </p>
                   )}
                 </div>
@@ -522,24 +574,24 @@ export function UserDashboardClient({
             <div className="flex justify-end">
               <Link
                 href="/support"
-                className="rounded-xl bg-[#8B5CF6] px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-xl bg-[#E11D48] px-4 py-2 text-xs font-semibold text-white hover:bg-[#BE123C]"
               >
-                New Support Ticket
+                Tạo Ticket Hỗ Trợ Mới
               </Link>
             </div>
             {tickets.length === 0 ? (
-              <div className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-10 text-center text-sm text-[#9295A5]">
-                No support tickets submitted yet.
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-10 text-center text-sm text-[#9295A5]">
+                Bạn chưa gửi Ticket hỗ trợ nào.
               </div>
             ) : (
               tickets.map((t) => (
                 <div
                   key={t.id}
-                  className="rounded-2xl border border-white/[0.07] bg-[#11131B] p-5"
+                  className="rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="text-xs font-bold text-[#C4B5FD]">
+                      <span className="text-xs font-bold text-[#FDA4AF]">
                         {t.ticketNumber}
                       </span>
                       <h3 className="font-display text-base font-bold text-white">
@@ -547,12 +599,14 @@ export function UserDashboardClient({
                       </h3>
                     </div>
                     <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white">
-                      {t.status}
+                      {translateStatus(t.status)}
                     </span>
                   </div>
                   {t.adminReply && (
-                    <div className="mt-3 rounded-xl border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 p-3 text-xs text-[#E5E7EB]">
-                      <strong className="text-[#C4B5FD]">Staff Reply:</strong>{" "}
+                    <div className="mt-3 rounded-xl border border-[#E11D48]/30 bg-[#E11D48]/10 p-3 text-xs text-[#E5E7EB]">
+                      <strong className="text-[#FDA4AF]">
+                        Phản hồi từ Staff:
+                      </strong>{" "}
                       {t.adminReply}
                     </div>
                   )}
@@ -565,14 +619,14 @@ export function UserDashboardClient({
         {activeTab === "settings" && (
           <form
             onSubmit={handleSaveProfile}
-            className="max-w-xl space-y-4 rounded-2xl border border-white/[0.07] bg-[#11131B] p-6"
+            className="max-w-xl space-y-4 rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-6"
           >
             <h2 className="font-display text-lg font-bold text-white">
-              Account Settings
+              Cài Đặt Tài Khoản
             </h2>
             <div>
               <label className="text-xs font-semibold text-[#D6D8E4]">
-                Display Name
+                Tên Hiển Thị
               </label>
               <input
                 type="text"
@@ -580,35 +634,35 @@ export function UserDashboardClient({
                 minLength={2}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#08090D] px-3.5 text-sm text-white focus:border-[#8B5CF6] focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white focus:border-[#E11D48] focus:outline-none"
               />
             </div>
             <div>
               <label className="text-xs font-semibold text-[#D6D8E4]">
-                Discord Username
+                Tên Tài Khoản Discord
               </label>
               <input
                 type="text"
                 value={discordHandle}
                 onChange={(e) => setDiscordHandle(e.target.value)}
-                placeholder="e.g. player_dev"
-                className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#08090D] px-3.5 text-sm text-white focus:border-[#8B5CF6] focus:outline-none"
+                placeholder="VD: angel_player"
+                className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white focus:border-[#E11D48] focus:outline-none"
               />
             </div>
             {profileMsg && (
-              <p className="text-xs text-[#C4B5FD]">{profileMsg}</p>
+              <p className="text-xs text-[#FDA4AF]">{profileMsg}</p>
             )}
             <button
               type="submit"
               disabled={savingProfile}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#7C3AED] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#E11D48] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#BE123C] disabled:opacity-60"
             >
               {savingProfile ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}
-              Save Changes
+              Lưu Thay Đổi
             </button>
           </form>
         )}

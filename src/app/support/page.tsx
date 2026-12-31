@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { SupportClient } from "@/components/support/SupportClient";
 
 export const metadata: Metadata = {
-  title: "Support — FAQ, Tickets & Discord Help",
+  title: "Trung Tâm Hỗ Trợ — FAQ, Ticket & Discord 24/7",
   description:
-    "Get help with ANGELOFKBM STORE orders, FiveM & Minecraft installations, payment verification, and Discord ticket support.",
+    "Hỗ trợ đơn hàng ANGELOFBKM STUDIO, hướng dẫn cài đặt FiveM & Minecraft, xác thực thanh toán VietQR và mở Ticket Discord.",
 };
 
 export default function SupportPage() {

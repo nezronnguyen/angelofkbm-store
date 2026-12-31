@@ -17,53 +17,53 @@ import { ServiceRequestForm } from "@/components/services/ServiceRequestForm";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Custom Gaming Development & Studio Services",
+  title: "Dịch Vụ Thiết Kế & Lập Trình Game Theo Yêu Cầu",
   description:
-    "Commission FiveM server development, custom Lua/TypeScript FiveM scripts, Minecraft server setups, custom Java mods, Roblox co-op services, and bespoke gaming platforms.",
+    "Nhận làm Launcher FiveM, UI Launcher, Script FiveM, Server Minecraft, Discord Bot quản lý Store & dịch vụ Cày Thuê theo yêu cầu tại ANGELOFBKM STUDIO.",
 };
 
 const SERVICE_TRACKS = [
   {
     icon: Server,
-    title: "FiveM Server Development",
-    desc: "Full QBOX, QBCore, or ESX city architecture, economy sheets, dark NUI suite, security hardening, and VPS deployment.",
+    title: "Thiết Kế Server FiveM Trọn Gói",
+    desc: "Xây dựng hoàn chỉnh server QBOX / QBCore / ESX, hệ thống kinh tế, giao diện NUI tối màu, bảo mật & triển khai VPS.",
     href: "/product/custom-fivem-server-development-service",
-    priceLabel: "From $249",
+    priceLabel: "Liên hệ báo giá",
   },
   {
     icon: Code2,
-    title: "FiveM Custom Scripts",
-    desc: "Exclusive Lua, TypeScript, and React NUI gameplay mechanics built from scratch with unencrypted source handoff.",
+    title: "Code Script & Launcher FiveM Riêng",
+    desc: "Lập trình tính năng độc quyền bằng Lua, TypeScript, React NUI & Launcher chống cheat theo thương hiệu server của bạn.",
     href: "/product/custom-fivem-script-engineering",
-    priceLabel: "From $89",
+    priceLabel: "Liên hệ báo giá",
   },
   {
     icon: Blocks,
-    title: "Minecraft Server Setup",
-    desc: "Complete Paper, Purpur, and Velocity networks with custom spawns, menus, permissions, crates, and DiscordSRV sync.",
+    title: "Setup Server & Modpack Minecraft",
+    desc: "Cấu hình Paper / Purpur / Velocity, Modpack RPG tối ưu FPS, hệ thống menu, nhiệm vụ & đồng bộ DiscordSRV.",
     href: "/product/celestial-smp-network-server-setup",
-    priceLabel: "From $36",
+    priceLabel: "Liên hệ báo giá",
   },
   {
     icon: Wrench,
-    title: "Minecraft Mod Development",
-    desc: "Custom Java 21 mods & plugins for Fabric, NeoForge, Forge, Paper, and Spigot with async database storage.",
+    title: "Thiết Kế UI Launcher & Đồ Họa",
+    desc: "Thiết kế giao diện UI Launcher, logo, banner Discord, tấm vé Ticket VIP đồng bộ nhận diện thương hiệu.",
     href: "/product/custom-minecraft-mod-plugin-development",
-    priceLabel: "From $75",
+    priceLabel: "Liên hệ báo giá",
   },
   {
     icon: Gamepad2,
-    title: "Roblox Gaming Services",
-    desc: "Zero-password live co-op leveling, raid carries, dungeon grinding, and endgame progression coaching.",
+    title: "Dịch Vụ Cày Thuê Uy Tín",
+    desc: "Cày cấp, vượt ải, săn đồ co-op trực tiếp nhanh chóng, an toàn tuyệt đối, không bao giờ hỏi mật khẩu.",
     href: "/roblox",
-    priceLabel: "From $15",
+    priceLabel: "Giá cạnh tranh",
   },
   {
     icon: Cpu,
-    title: "Custom Development",
-    desc: "Branded server websites, Discord bots, launchers, and cross-game API bridges tailored to your brand.",
+    title: "Code Discord Bot & Website Store",
+    desc: "Phát triển Bot quản lý Store, Ticket tự động, thanh toán VietQR/SePay và Website gian hàng đồng bộ thời gian thực.",
     href: "#request-quote",
-    priceLabel: "Custom Quote",
+    priceLabel: "Báo giá riêng",
   },
 ];
 
@@ -75,22 +75,20 @@ export default async function ServicesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Header */}
-      <section className="rounded-3xl border border-white/[0.08] bg-[#11131B] p-8 sm:p-10">
-        <span className="inline-flex items-center rounded-full border border-[#8B5CF6]/35 bg-[#8B5CF6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C4B5FD]">
-          ANGELOFKBM Engineering Studio
+      <section className="rounded-3xl border border-[#E11D48]/30 bg-[#0E0C12] p-8 sm:p-10">
+        <span className="inline-flex items-center rounded-full border border-[#E11D48]/35 bg-[#E11D48]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDA4AF]">
+          ANGELOFBKM STUDIO • Kỹ Thuật &amp; Thiết Kế
         </span>
-        <h1 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">
-          Custom Gaming Development &amp; Studio Services
+        <h1 className="text-chrome mt-4 font-display text-3xl font-bold sm:text-4xl">
+          Dịch Vụ Thiết Kế &amp; Lập Trình Theo Yêu Cầu
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#9295A5] sm:text-base">
-          Need exclusive features that no public script offers? Work directly
-          with our FiveM, Minecraft Java, Roblox, and full-stack web engineers
-          with transparent milestones and private Discord preview channels.
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#9A96A6] sm:text-base">
+          Cần tính năng độc quyền mà không server nào có? Làm việc trực tiếp
+          cùng đội ngũ lập trình viên FiveM, Minecraft, Discord Bot và Website
+          của ANGELOFBKM STUDIO với tiến độ rõ ràng và bảo hành tận tâm.
         </p>
       </section>
 
-      {/* 6 Core Service Tracks */}
       <section className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {SERVICE_TRACKS.map((track) => (
           <Link
@@ -100,36 +98,35 @@ export default async function ServicesPage() {
           >
             <div>
               <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#8B5CF6]/15 text-[#8B5CF6] ring-1 ring-[#8B5CF6]/30">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E11D48]/15 text-[#FF1E42] ring-1 ring-[#E11D48]/30">
                   <track.icon className="h-5 w-5" />
                 </div>
-                <span className="rounded-lg bg-[#11131B] px-2.5 py-1 text-xs font-semibold text-[#C4B5FD]">
+                <span className="rounded-lg bg-[#0E0C12] px-2.5 py-1 text-xs font-semibold text-[#FDA4AF]">
                   {track.priceLabel}
                 </span>
               </div>
-              <h2 className="mt-4 font-display text-lg font-bold text-white group-hover:text-[#C4B5FD]">
+              <h2 className="mt-4 font-display text-lg font-bold text-white group-hover:text-[#FDA4AF]">
                 {track.title}
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#9295A5]">
+              <p className="mt-2 text-xs leading-relaxed text-[#9A96A6]">
                 {track.desc}
               </p>
             </div>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#C4B5FD] group-hover:text-white">
-              Explore service
+            <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FDA4AF] group-hover:text-white">
+              Xem chi tiết dịch vụ
               <ArrowRight className="h-3.5 w-3.5" />
             </span>
           </Link>
         ))}
       </section>
 
-      {/* Orderable Service Packages */}
       {serviceProducts.length > 0 && (
         <section className="mt-16">
-          <h2 className="font-display text-2xl font-bold text-white">
-            Fixed-Scope Engineering Packages
+          <h2 className="text-chrome font-display text-2xl font-bold">
+            Các Gói Dịch Vụ Nổi Bật
           </h2>
-          <p className="mt-1 text-sm text-[#9295A5]">
-            Ready-to-book studio packages you can add straight to your cart.
+          <p className="mt-1 text-sm text-[#9A96A6]">
+            Các gói tiêu chuẩn bạn có thể đặt nhanh hoặc yêu cầu tùy chỉnh thêm.
           </p>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {serviceProducts.map((p, i) => (
@@ -139,39 +136,38 @@ export default async function ServicesPage() {
         </section>
       )}
 
-      {/* Custom Commission Form */}
       <section
         id="request-quote"
-        className="mt-16 grid gap-8 rounded-3xl border border-white/[0.08] bg-[#11131B] p-6 sm:p-10 lg:grid-cols-12"
+        className="mt-16 grid gap-8 rounded-3xl border border-white/[0.08] bg-[#0E0C12] p-6 sm:p-10 lg:grid-cols-12"
       >
         <div className="lg:col-span-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#8B5CF6]">
-            Direct Commission
+          <p className="text-xs font-bold uppercase tracking-wider text-[#FF1E42]">
+            Đặt Hàng Theo Yêu Cầu
           </p>
           <h2 className="mt-2 font-display text-2xl font-bold text-white">
-            Tell Us What You&apos;re Building
+            Gửi Mô Tả Dự Án Của Bạn
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#9295A5]">
-            Share your framework, target player count, and feature list. Every
-            custom commission includes a written specification, clear delivery
-            timeline, and post-delivery bug warranty.
+          <p className="mt-3 text-sm leading-relaxed text-[#9A96A6]">
+            Chia sẻ nền tảng (FiveM / Minecraft / Discord / Web), tính năng mong
+            muốn và thời gian dự kiến. Đội ngũ sẽ tư vấn giải pháp và báo giá
+            minh bạch nhất.
           </p>
-          <div className="mt-6 rounded-2xl border border-[#6366F1]/30 bg-[#6366F1]/[0.08] p-4">
-            <p className="text-xs font-semibold text-white">
-              Prefer live discussion?
+          <div className="mt-6 rounded-2xl border border-[#E11D48]/30 bg-[#E11D48]/[0.08] p-4">
+            <p className="text-xs font-bold text-white">
+              Muốn trao đổi trực tiếp nhanh hơn?
             </p>
-            <p className="mt-1 text-xs text-[#B4B7C7]">
-              Open a private Commission Ticket directly in our Discord server to
-              share mockups and talk with our developers.
+            <p className="mt-1 text-xs text-[#B8B4C4]">
+              Mở ngay Ticket trên Discord để gửi ảnh mẫu và nói chuyện trực tiếp
+              với kỹ thuật viên.
             </p>
             <a
               href={siteConfig.discordTicketUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#6366F1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5558E6]"
+              className="btn-crimson-glow mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
             >
               <MessageSquare className="h-3.5 w-3.5" />
-              Open Discord Commission Ticket
+              Mở Ticket Đặt Làm Riêng
             </a>
           </div>
         </div>

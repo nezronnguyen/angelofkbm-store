@@ -25,6 +25,7 @@ export async function POST(request: Request) {
 
   const rawBody = await request.text();
   const signature =
+    request.headers.get("x-aobkm-signature") ||
     request.headers.get("x-akbm-signature") ||
     request.headers.get("stripe-signature");
 
@@ -63,15 +64,43 @@ export async function POST(request: Request) {
       );
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.payment.update({
-        where: { id: order.payment!.id },
+    // Check duplicate providerRef across other payments before updating
+    const existingRef = await prisma.payment.findUnique({
+      where: { providerRef: parsed.data.providerRef },
+      select: { id: true, status: true },
+    });
+    if (existingRef && existingRef.id !== order.payment.id) {
+      return NextResponse.json(
+        { error: "Duplicate payment reference already applied to another order." },
+        { status: 409 }
+      );
+    }
+
+    // Atomic state-transition guard prevents duplicate salesCount increments,
+    // repeated Discord notifications, or reverting REFUNDED orders back to COMPLETED.
+    const allowedFromStatuses =
+      parsed.data.status === "PAID"
+        ? (["PENDING"] as const)
+        : parsed.data.status === "FAILED"
+          ? (["PENDING"] as const)
+          : (["PAID", "PENDING"] as const);
+
+    const transitionResult = await prisma.$transaction(async (tx) => {
+      const updatedPayment = await tx.payment.updateMany({
+        where: {
+          id: order.payment!.id,
+          status: { in: [...allowedFromStatuses] },
+        },
         data: {
           status: parsed.data.status,
           providerRef: parsed.data.providerRef,
           verifiedAt: parsed.data.status === "PAID" ? new Date() : undefined,
         },
       });
+
+      if (updatedPayment.count === 0) {
+        return { applied: false as const };
+      }
 
       await tx.order.update({
         where: { id: order.id },
@@ -85,30 +114,42 @@ export async function POST(request: Request) {
         },
       });
 
-      if (parsed.data.status === "PAID" && order.userId) {
+      if (parsed.data.status === "PAID") {
         for (const item of order.items) {
-          await tx.download.upsert({
-            where: {
-              userId_productId_orderId: {
-                userId: order.userId,
-                productId: item.productId,
-                orderId: order.id,
-              },
-            },
-            update: {},
-            create: {
-              userId: order.userId,
-              productId: item.productId,
-              orderId: order.id,
-            },
-          });
           await tx.product.update({
             where: { id: item.productId },
             data: { salesCount: { increment: item.quantity } },
           });
+          if (order.userId) {
+            await tx.download.upsert({
+              where: {
+                userId_productId_orderId: {
+                  userId: order.userId,
+                  productId: item.productId,
+                  orderId: order.id,
+                },
+              },
+              update: {},
+              create: {
+                userId: order.userId,
+                productId: item.productId,
+                orderId: order.id,
+              },
+            });
+          }
         }
       }
+
+      return { applied: true as const };
     });
+
+    if (!transitionResult.applied) {
+      return NextResponse.json({
+        received: true,
+        duplicate: true,
+        message: "Payment state transition already processed or no longer eligible.",
+      });
+    }
 
     if (parsed.data.status === "PAID") {
       await notifyDiscordPaymentVerified({

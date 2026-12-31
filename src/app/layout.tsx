@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Be_Vietnam_Pro, Inter } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/components/providers/StoreProvider";
 import { Navbar } from "@/components/layout/Navbar";
@@ -8,68 +8,77 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { getPublicSiteConfig } from "@/lib/data/marketplace";
 
 const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   variable: "--font-inter",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-space-grotesk",
   display: "swap",
 });
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-  "https://angelofkbm-store.vercel.app";
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://angelofkbm-store.vercel.app");
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "ANGELOFKBM STORE — Premium Gaming Marketplace",
-    template: "%s | ANGELOFKBM STORE",
+    default: "ANGELOFBKM STUDIO — Cửa Hàng Tài Nguyên Game & Dịch Vụ Cao Cấp",
+    template: "%s | ANGELOFBKM STUDIO",
+  },
+  icons: {
+    icon: "/branding/logo.png",
+    apple: "/branding/logo.png",
   },
   description:
-    "YOUR WORLD. YOUR GAME. YOUR EXPERIENCE. Premium FiveM scripts & MLOs, Minecraft modpacks & server setups, zero-password Roblox co-op services, Discord exclusives, and custom game development.",
+    "DREAM • CREATE • GROW. Cửa hàng tài nguyên FiveM (Launcher, Script, Maps/MLO), Minecraft Modpack, Discord Bot & Dịch vụ Cày Thuê uy tín hàng đầu của ANGELOFBKM STUDIO.",
   keywords: [
-    "ANGELOFKBM STORE",
+    "ANGELOFBKM STUDIO",
+    "ANGELOFBKM STORE",
     "FiveM scripts",
     "FiveM MLO",
+    "FiveM Launcher",
     "QBCore",
     "QBOX",
     "ESX",
-    "Minecraft modpacks",
-    "Minecraft server setup",
-    "Roblox services",
-    "Discord Store",
-    "gaming marketplace",
+    "Minecraft modpack",
+    "Cày thuê Roblox",
+    "Discord Bot",
   ],
   alternates: {
     canonical: "/",
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "vi_VN",
     url: siteUrl,
-    siteName: "ANGELOFKBM STORE",
-    title: "ANGELOFKBM STORE — YOUR WORLD. YOUR GAME. YOUR EXPERIENCE.",
+    siteName: "ANGELOFBKM STUDIO",
+    title: "ANGELOFBKM STUDIO — DREAM • CREATE • GROW",
     description:
-      "Multi-category gaming marketplace for FiveM resources, Minecraft mods & setups, safe Roblox co-op services, Discord Store drops, and bespoke development.",
+      "Cửa hàng tài nguyên FiveM, Minecraft Modpack, UI Launcher, Discord Bot & Dịch vụ Gaming đồng bộ trực tiếp với Server Discord ANGELOFBKM STUDIO.",
     images: [
       {
-        url: "/branding/hero-banner.jpg",
-        width: 1600,
-        height: 900,
-        alt: "ANGELOFKBM STORE Gaming Marketplace",
+        url: "/branding/hero-banner.webp",
+        width: 1536,
+        height: 864,
+        alt: "ANGELOFBKM STUDIO Gaming Marketplace",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "ANGELOFKBM STORE — Premium Gaming Marketplace",
+    title: "ANGELOFBKM STUDIO — Cửa Hàng Tài Nguyên Game & Dịch Vụ",
     description:
-      "FiveM, Minecraft, Roblox Services, Discord Store & Custom Gaming Development.",
-    images: ["/branding/hero-banner.jpg"],
+      "FiveM Launcher, Scripts, Maps, Minecraft Modpack, Discord Bot & Dịch vụ Cày Thuê.",
+    images: ["/branding/hero-banner.webp"],
   },
   robots: {
     index: true,
@@ -78,7 +87,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08090D",
+  themeColor: "#060609",
   width: "device-width",
   initialScale: 1,
 };
@@ -92,10 +101,10 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="en"
-      className={`${inter.variable} ${spaceGrotesk.variable} dark`}
+      lang="vi"
+      className={`${inter.variable} ${beVietnamPro.variable} dark`}
     >
-      <body className="min-h-screen bg-[#08090D] text-white antialiased selection:bg-[#8B5CF6]/40 selection:text-white">
+      <body className="min-h-screen bg-[#060609] text-white antialiased selection:bg-[#E11D48]/40 selection:text-white">
         <StoreProvider siteConfig={siteConfig}>
           <div className="flex min-h-screen flex-col">
             <Navbar />

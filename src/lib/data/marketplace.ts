@@ -467,10 +467,10 @@ export async function getPublicSiteConfig(): Promise<PublicSiteConfig> {
   }
 
   return {
-    siteName: "ANGELOFKBM STORE",
-    slogan: "YOUR WORLD. YOUR GAME. YOUR EXPERIENCE.",
+    siteName: "ANGELOFBKM STUDIO",
+    slogan: "DREAM • CREATE • GROW",
     announcementText:
-      "Launch Season: Use code ANGEL15 for 15% off eligible FiveM & Minecraft releases.",
+      "Chào mừng đến với ANGELOFBKM STUDIO — Hỗ trợ 24/24 qua Discord Ticket & Thanh toán VietQR tự động!",
     announcementActive: true,
     discordInviteUrl: getPublicDiscordInvite(),
     discordTicketUrl: getPublicDiscordTicketUrl(),
@@ -479,7 +479,7 @@ export async function getPublicSiteConfig(): Promise<PublicSiteConfig> {
     manualBankAccountName: payment.manualBankAccountName,
     manualBankAccountNumber: payment.manualBankAccountNumber,
     manualBankInstructions:
-      "Include your exact Order ID (AKBM-YYYYMMDD-XXXXXX) in the transfer note, then submit confirmation via Discord Ticket or your Order page.",
+      "Vui lòng ghi đúng Mã Đơn Hàng (AOBKM-YYYYMMDD-XXXXXX) vào nội dung chuyển khoản, sau đó mở Ticket Discord để được xác nhận ngay lập tức.",
     paymentGatewayConfigured: payment.gatewayConfigured,
     discordOAuthConfigured: isDiscordOAuthConfigured(),
     databaseConnected: dbConnected,

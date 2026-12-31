@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,12 +50,14 @@ export function ProductDetailClient({
     product.galleryUrls.length > 0
       ? product.galleryUrls
       : [product.thumbnailUrl];
-  const [activeImage, setActiveImage] = useState(gallery[0]);
+  const [activeImage, setActiveImage] = useState(
+    gallery[0] || product.thumbnailUrl || "/branding/hero-banner.webp"
+  );
   const [activeTab, setActiveTab] = useState<
     "overview" | "install" | "reviews"
   >("overview");
 
-  // Review submission state
+  // Trạng thái gửi đánh giá
   const [reviews, setReviews] = useState<ReviewDTO[]>(product.reviews ?? []);
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState("");
@@ -65,6 +67,21 @@ export function ProductDetailClient({
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const wishlisted = isWishlisted(product.id);
+
+  const { displayRatingAvg, displayRatingCount } = useMemo(() => {
+    if (reviews.length > product.ratingCount && reviews.length > 0) {
+      const avg =
+        reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+      return {
+        displayRatingAvg: Number(avg.toFixed(1)),
+        displayRatingCount: reviews.length,
+      };
+    }
+    return {
+      displayRatingAvg: product.ratingAvg,
+      displayRatingCount: Math.max(product.ratingCount, reviews.length),
+    };
+  }, [reviews, product.ratingAvg, product.ratingCount]);
 
   function handleBuyNow() {
     addToCart(product, false);
@@ -90,7 +107,7 @@ export function ProductDetailClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setReviewError(data.error || "Unable to submit review.");
+        setReviewError(data.error || "Không thể gửi đánh giá lúc này.");
       } else {
         setReviews((prev) => [
           {
@@ -110,7 +127,7 @@ export function ProductDetailClient({
         setReviewSuccess(true);
       }
     } catch {
-      setReviewError("Network error while publishing review.");
+      setReviewError("Lỗi kết nối mạng khi đăng đánh giá.");
     } finally {
       setSubmittingReview(false);
     }
@@ -118,13 +135,13 @@ export function ProductDetailClient({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Breadcrumb */}
+      {/* Đường dẫn Breadcrumb */}
       <nav
-        aria-label="Breadcrumb"
+        aria-label="Đường dẫn"
         className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[#9295A5]"
       >
         <Link href="/" className="hover:text-white">
-          Home
+          Trang Chủ
         </Link>
         <span>/</span>
         <Link
@@ -137,13 +154,12 @@ export function ProductDetailClient({
         <span className="text-white">{product.name}</span>
       </nav>
 
-      {/* Main Split Grid (FiveVault Gallery Left + Sticky Purchase Box Right) */}
+      {/* Bố cục 2 cột: Ảnh & Chi tiết bên trái + Khung mua hàng bên phải */}
       <div className="grid gap-8 lg:grid-cols-12">
-        {/* Left Column: Gallery + Tabs */}
+        {/* Cột trái: Ảnh sản phẩm + Tabs */}
         <div className="lg:col-span-8">
-          {/* Primary Image Showcase */}
-          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11131B]">
-            <div className="relative aspect-[16/9] w-full bg-[#08090D]">
+          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0E0C12]">
+            <div className="relative aspect-[16/9] w-full bg-[#060609]">
               <Image
                 src={activeImage}
                 alt={product.name}
@@ -153,22 +169,21 @@ export function ProductDetailClient({
                 className="object-cover"
               />
               <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                <span className="rounded-lg bg-[#08090D]/80 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                <span className="rounded-lg bg-[#060609]/80 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md">
                   {product.categoryName}
                 </span>
                 {product.isFree ? (
                   <span className="rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-bold text-black">
-                    FREE
+                    MIỄN PHÍ
                   </span>
                 ) : product.discountPercent > 0 ? (
-                  <span className="rounded-lg bg-[#8B5CF6] px-2.5 py-1 text-xs font-bold text-white">
-                    SAVE {product.discountPercent}%
+                  <span className="rounded-lg bg-[#E11D48] px-2.5 py-1 text-xs font-bold text-white">
+                    GIẢM {product.discountPercent}%
                   </span>
                 ) : null}
               </div>
             </div>
 
-            {/* Thumbnail Selector */}
             {gallery.length > 1 && (
               <div className="flex gap-2.5 overflow-x-auto border-t border-white/[0.07] p-3">
                 {gallery.map((img, i) => (
@@ -179,13 +194,13 @@ export function ProductDetailClient({
                     className={cn(
                       "relative h-16 w-28 shrink-0 overflow-hidden rounded-xl border transition",
                       activeImage === img
-                        ? "border-[#8B5CF6] ring-2 ring-[#8B5CF6]/30"
+                        ? "border-[#E11D48] ring-2 ring-[#E11D48]/30"
                         : "border-white/10 opacity-70 hover:opacity-100"
                     )}
                   >
                     <Image
                       src={img}
-                      alt={`${product.name} preview ${i + 1}`}
+                      alt={`${product.name} ảnh ${i + 1}`}
                       fill
                       sizes="112px"
                       className="object-cover"
@@ -196,13 +211,13 @@ export function ProductDetailClient({
             )}
           </div>
 
-          {/* Detail Navigation Tabs */}
-          <div className="mt-7 flex gap-2 border-b border-white/[0.08] pb-3">
+          {/* Thanh chuyển Tab */}
+          <div className="mt-7 flex flex-wrap gap-2 border-b border-white/[0.08] pb-3">
             {(
               [
-                { id: "overview", label: "Description & Features" },
-                { id: "install", label: "Requirements & Installation" },
-                { id: "reviews", label: `Reviews (${reviews.length})` },
+                { id: "overview", label: "Mô Tả & Tính Năng" },
+                { id: "install", label: "Yêu Cầu & Cài Đặt" },
+                { id: "reviews", label: `Đánh Giá (${reviews.length})` },
               ] as const
             ).map((tab) => (
               <button
@@ -212,8 +227,8 @@ export function ProductDetailClient({
                 className={cn(
                   "rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm",
                   activeTab === tab.id
-                    ? "bg-[#8B5CF6] text-white"
-                    : "bg-[#11131B] text-[#9295A5] hover:text-white"
+                    ? "bg-[#E11D48] text-white"
+                    : "bg-[#0E0C12] text-[#9295A5] hover:text-white"
                 )}
               >
                 {tab.label}
@@ -221,13 +236,13 @@ export function ProductDetailClient({
             ))}
           </div>
 
-          {/* Tab Panel Content */}
-          <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#11131B] p-6 sm:p-7">
+          {/* Nội dung từng Tab */}
+          <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-6 sm:p-7">
             {activeTab === "overview" && (
               <div className="space-y-6">
                 <div>
                   <h2 className="font-display text-xl font-bold text-white">
-                    About This Release
+                    Giới Thiệu Sản Phẩm
                   </h2>
                   <p className="mt-3 text-sm leading-relaxed text-[#D6D8E4]">
                     {product.description}
@@ -237,7 +252,7 @@ export function ProductDetailClient({
                 {product.features.length > 0 && (
                   <div>
                     <h3 className="font-display text-base font-bold text-white">
-                      Key Features
+                      Tính Năng Nổi Bật
                     </h3>
                     <ul className="mt-3 space-y-2.5">
                       {product.features.map((feat, idx) => (
@@ -245,7 +260,7 @@ export function ProductDetailClient({
                           key={idx}
                           className="flex items-start gap-2.5 text-sm text-[#D6D8E4]"
                         >
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5CF6]" />
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E11D48]" />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -253,18 +268,17 @@ export function ProductDetailClient({
                   </div>
                 )}
 
-                {/* Tags */}
                 {product.tags.length > 0 && (
                   <div className="border-t border-white/[0.07] pt-5">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#9295A5]">
-                      Tags
+                      Thẻ Từ Khóa
                     </p>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       {product.tags.map((tag) => (
                         <Link
                           key={tag}
                           href={`/store?search=${encodeURIComponent(tag)}`}
-                          className="rounded-lg border border-white/10 bg-[#171923] px-2.5 py-1 text-xs text-[#B4B7C7] hover:border-[#8B5CF6]/50 hover:text-white"
+                          className="rounded-lg border border-white/10 bg-[#141118] px-2.5 py-1 text-xs text-[#B4B7C7] hover:border-[#E11D48]/50 hover:text-white"
                         >
                           #{tag}
                         </Link>
@@ -279,14 +293,14 @@ export function ProductDetailClient({
               <div className="space-y-6">
                 <div>
                   <h2 className="font-display text-xl font-bold text-white">
-                    System Requirements &amp; Compatibility
+                    Yêu Cầu Hệ Thống &amp; Tương Thích
                   </h2>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {[...product.frameworks, ...product.compatibility].map(
                       (c) => (
                         <span
                           key={c}
-                          className="rounded-lg border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-3 py-1 text-xs font-semibold text-[#C4B5FD]"
+                          className="rounded-lg border border-[#E11D48]/30 bg-[#E11D48]/10 px-3 py-1 text-xs font-semibold text-[#FDA4AF]"
                         >
                           {c}
                         </span>
@@ -297,7 +311,7 @@ export function ProductDetailClient({
                     <ul className="mt-4 space-y-2 text-sm text-[#D6D8E4]">
                       {product.requirements.map((req, idx) => (
                         <li key={idx} className="flex items-start gap-2">
-                          <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-[#6366F1]" />
+                          <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                           <span>{req}</span>
                         </li>
                       ))}
@@ -308,7 +322,7 @@ export function ProductDetailClient({
                 {product.installSteps.length > 0 && (
                   <div className="border-t border-white/[0.07] pt-6">
                     <h3 className="font-display text-base font-bold text-white">
-                      Installation &amp; Fulfillment Instructions
+                      Hướng Dẫn Cài Đặt &amp; Bàn Giao
                     </h3>
                     <ol className="mt-3 space-y-3">
                       {product.installSteps.map((step, idx) => (
@@ -316,7 +330,7 @@ export function ProductDetailClient({
                           key={idx}
                           className="flex items-start gap-3 text-sm text-[#D6D8E4]"
                         >
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#8B5CF6]/20 text-xs font-bold text-[#C4B5FD]">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E11D48]/20 text-xs font-bold text-[#FDA4AF]">
                             {idx + 1}
                           </span>
                           <span className="pt-0.5">{step}</span>
@@ -333,19 +347,19 @@ export function ProductDetailClient({
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
                   <div>
                     <h2 className="font-display text-xl font-bold text-white">
-                      Customer Reviews
+                      Đánh Giá Từ Khách Hàng
                     </h2>
                     <p className="mt-1 text-xs text-[#9295A5]">
-                      Average rating {product.ratingAvg.toFixed(1)} / 5.0 across{" "}
-                      {Math.max(product.ratingCount, reviews.length)} reviews
+                      Điểm trung bình {displayRatingAvg.toFixed(1)} / 5.0 trên{" "}
+                      {displayRatingCount} lượt đánh giá
                     </p>
                   </div>
                 </div>
 
-                {/* Write a review */}
-                <div className="rounded-2xl border border-white/[0.07] bg-[#171923] p-5">
+                {/* Gửi đánh giá */}
+                <div className="rounded-2xl border border-white/[0.07] bg-[#141118] p-5">
                   <h3 className="font-display text-sm font-bold text-white">
-                    Write a Review
+                    Viết Đánh Giá Của Bạn
                   </h3>
                   {session?.user ? (
                     <form
@@ -358,7 +372,7 @@ export function ProductDetailClient({
                             key={n}
                             type="button"
                             onClick={() => setRating(n)}
-                            aria-label={`Rate ${n} stars`}
+                            aria-label={`Chấm ${n} sao`}
                             className="p-0.5"
                           >
                             <Star
@@ -377,56 +391,57 @@ export function ProductDetailClient({
                         required
                         value={reviewTitle}
                         onChange={(e) => setReviewTitle(e.target.value)}
-                        placeholder="Short review headline..."
-                        className="h-10 w-full rounded-xl border border-white/10 bg-[#08090D] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+                        placeholder="Tiêu đề ngắn gọn về trải nghiệm của bạn..."
+                        className="h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                       />
                       <textarea
                         required
                         rows={3}
                         value={reviewComment}
                         onChange={(e) => setReviewComment(e.target.value)}
-                        placeholder="Share performance, installation experience, or support feedback..."
-                        className="w-full rounded-xl border border-white/10 bg-[#08090D] p-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+                        placeholder="Chia sẻ cảm nhận về hiệu năng, hướng dẫn cài đặt hoặc chất lượng hỗ trợ..."
+                        className="w-full rounded-xl border border-white/10 bg-[#060609] p-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                       />
                       {reviewError && (
                         <p className="text-xs text-red-400">{reviewError}</p>
                       )}
                       {reviewSuccess && (
                         <p className="text-xs text-emerald-400">
-                          Review published successfully!
+                          Cảm ơn bạn! Đánh giá đã được đăng thành công.
                         </p>
                       )}
                       <button
                         type="submit"
                         disabled={submittingReview}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#7C3AED] disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#E11D48] px-4 py-2 text-xs font-semibold text-white hover:bg-[#BE123C] disabled:opacity-60"
                       >
                         {submittingReview && (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         )}
-                        Publish Review
+                        Gửi Đánh Giá
                       </button>
                     </form>
                   ) : (
                     <p className="mt-2 text-xs text-[#9295A5]">
+                      Vui lòng{" "}
                       <Link
                         href="/auth/signin"
-                        className="font-semibold text-[#C4B5FD] underline"
+                        className="font-semibold text-[#FDA4AF] underline"
                       >
-                        Sign in
+                        đăng nhập
                       </Link>{" "}
-                      to publish a review for this release.
+                      để viết đánh giá cho sản phẩm này.
                     </p>
                   )}
                 </div>
 
-                {/* Review List */}
+                {/* Danh sách đánh giá */}
                 {reviews.length > 0 ? (
                   <div className="space-y-4">
                     {reviews.map((rev) => (
                       <div
                         key={rev.id}
-                        className="rounded-xl border border-white/[0.06] bg-[#171923] p-4"
+                        className="rounded-xl border border-white/[0.06] bg-[#141118] p-4"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
@@ -436,7 +451,7 @@ export function ProductDetailClient({
                             {rev.isVerifiedPurchase && (
                               <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                                 <BadgeCheck className="h-3 w-3" />
-                                Verified Purchase
+                                Đã Mua Hàng
                               </span>
                             )}
                           </div>
@@ -469,7 +484,7 @@ export function ProductDetailClient({
                   </div>
                 ) : (
                   <p className="text-sm text-[#9295A5]">
-                    No reviews yet for this release.
+                    Chưa có đánh giá nào cho sản phẩm này.
                   </p>
                 )}
               </div>
@@ -477,20 +492,20 @@ export function ProductDetailClient({
           </div>
         </div>
 
-        {/* Right Column: Sticky Purchase & Specs Card */}
+        {/* Cột phải: Thẻ đặt mua & Thông số kỹ thuật */}
         <aside className="lg:col-span-4">
           <div className="sticky top-24 space-y-5">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#11131B] p-6 shadow-xl">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6 shadow-xl">
               <div className="flex items-center justify-between text-xs text-[#9295A5]">
                 <span className="inline-flex items-center gap-1 font-medium text-[#D6D8E4]">
                   {product.creatorName}
                   {product.creatorVerified && (
-                    <BadgeCheck className="h-3.5 w-3.5 text-[#8B5CF6]" />
+                    <BadgeCheck className="h-3.5 w-3.5 text-[#E11D48]" />
                   )}
                 </span>
                 <span className="inline-flex items-center gap-1 font-semibold text-white">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  {product.ratingAvg.toFixed(1)} ({product.ratingCount})
+                  {displayRatingAvg.toFixed(1)} ({displayRatingCount})
                 </span>
               </div>
 
@@ -498,7 +513,7 @@ export function ProductDetailClient({
                 {product.name}
               </h1>
 
-              {/* Price Row */}
+              {/* Hàng giá */}
               <div className="mt-4 flex items-baseline gap-3">
                 <span
                   className={cn(
@@ -517,63 +532,63 @@ export function ProductDetailClient({
                   )}
               </div>
 
-              {/* Purchase Buttons */}
+              {/* Nút mua hàng */}
               <div className="mt-6 space-y-2.5">
                 <button
                   type="button"
                   onClick={handleBuyNow}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-3.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.3)] transition hover:bg-[#7C3AED]"
+                  className="btn-crimson-glow flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold text-white transition"
                 >
-                  {product.isFree ? "Claim Free Release" : "Purchase Now"}
+                  {product.isFree ? "Nhận Miễn Phí Ngay" : "Mua Ngay"}
                 </button>
 
                 <div className="grid grid-cols-5 gap-2">
                   <button
                     type="button"
                     onClick={() => addToCart(product, true)}
-                    className="col-span-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#171923] px-4 py-3 text-xs font-semibold text-white transition hover:border-[#8B5CF6]/60"
+                    className="col-span-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#141118] px-4 py-3 text-xs font-semibold text-white transition hover:border-[#E11D48]/60"
                   >
-                    <ShoppingCart className="h-4 w-4 text-[#8B5CF6]" />
-                    Add to Cart
+                    <ShoppingCart className="h-4 w-4 text-[#E11D48]" />
+                    Thêm Vào Giỏ Hàng
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleWishlist(product)}
-                    aria-label="Toggle wishlist"
+                    aria-label="Lưu vào yêu thích"
                     className={cn(
                       "col-span-1 flex items-center justify-center rounded-xl border transition",
                       wishlisted
-                        ? "border-[#8B5CF6] bg-[#8B5CF6]/20 text-[#C4B5FD]"
-                        : "border-white/10 bg-[#171923] text-[#9295A5] hover:text-white"
+                        ? "border-[#E11D48] bg-[#E11D48]/20 text-[#FDA4AF]"
+                        : "border-white/10 bg-[#141118] text-[#9295A5] hover:text-white"
                     )}
                   >
                     <Heart
-                      className={cn("h-4 w-4", wishlisted && "fill-[#8B5CF6]")}
+                      className={cn("h-4 w-4", wishlisted && "fill-[#E11D48]")}
                     />
                   </button>
                 </div>
 
-                {/* Discord Ticket Purchase Button */}
+                {/* Mua / Báo giá qua Ticket Discord */}
                 <a
                   href={
                     product.discordTicketUrl || siteConfig.discordTicketUrl
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#6366F1]/40 bg-[#6366F1]/12 px-4 py-3 text-xs font-semibold text-[#C7D2FE] transition hover:bg-[#6366F1]/25"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626]/40 bg-[#DC2626]/12 px-4 py-3 text-xs font-semibold text-[#FECDD3] transition hover:bg-[#DC2626]/25"
                 >
                   <Ticket className="h-4 w-4" />
-                  Purchase / Support via Discord Ticket
+                  Mua Hàng / Báo Giá Qua Ticket Discord
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </div>
 
-              {/* Technical Spec Grid */}
+              {/* Bảng thông số kỹ thuật */}
               <div className="mt-6 space-y-2.5 border-t border-white/[0.07] pt-5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[#9295A5]">
                     <FileCode2 className="h-3.5 w-3.5" />
-                    Version
+                    Phiên bản
                   </span>
                   <span className="font-semibold text-white">
                     {product.version}
@@ -583,7 +598,7 @@ export function ProductDetailClient({
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-[#9295A5]">
                       <Download className="h-3.5 w-3.5" />
-                      Package Size
+                      Dung lượng gói
                     </span>
                     <span className="font-semibold text-white">
                       {product.fileSizeLabel}
@@ -594,7 +609,7 @@ export function ProductDetailClient({
                   <div className="flex items-center justify-between gap-4">
                     <span className="inline-flex shrink-0 items-center gap-1.5 text-[#9295A5]">
                       <Clock className="h-3.5 w-3.5" />
-                      Delivery
+                      Bàn giao
                     </span>
                     <span className="text-right font-semibold text-white">
                       {product.estimatedDelivery}
@@ -604,20 +619,20 @@ export function ProductDetailClient({
                 <div className="flex items-start justify-between gap-4">
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-[#9295A5]">
                     <Layers className="h-3.5 w-3.5" />
-                    Frameworks
+                    Hỗ trợ
                   </span>
-                  <span className="text-right font-semibold text-[#C4B5FD]">
-                    {product.frameworks.join(", ") || "Universal"}
+                  <span className="text-right font-semibold text-[#FDA4AF]">
+                    {product.frameworks.join(", ") || "Đa nền tảng"}
                   </span>
                 </div>
               </div>
 
-              {/* Purchase Instructions */}
+              {/* Lưu ý mua hàng */}
               {product.purchaseInstructions && (
-                <div className="mt-5 rounded-xl border border-white/[0.07] bg-[#08090D] p-3.5 text-[11px] leading-relaxed text-[#9295A5]">
+                <div className="mt-5 rounded-xl border border-white/[0.07] bg-[#060609] p-3.5 text-[11px] leading-relaxed text-[#9295A5]">
                   <p className="mb-1 flex items-center gap-1.5 font-semibold text-white">
-                    <MessageSquare className="h-3.5 w-3.5 text-[#8B5CF6]" />
-                    Purchase &amp; Fulfillment Note
+                    <MessageSquare className="h-3.5 w-3.5 text-[#E11D48]" />
+                    Lưu Ý Mua Hàng &amp; Bàn Giao
                   </p>
                   {product.purchaseInstructions}
                 </div>
@@ -627,11 +642,11 @@ export function ProductDetailClient({
                 <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-3 text-[11px] text-emerald-200">
                   <p className="flex items-center gap-1.5 font-semibold">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Zero-Password Co-Op Safety
+                    Cam Kết An Toàn Co-Op (Không Lấy Mật Khẩu)
                   </p>
                   <p className="mt-1 text-emerald-100/80">
-                    Never share Roblox passwords or cookies. All sessions run
-                    live in our VIP private servers.
+                    Tuyệt đối không gửi mật khẩu hay cookie tài khoản. Mọi phiên
+                    cày thuê đều kéo trực tiếp trong phòng VIP riêng.
                   </p>
                 </div>
               )}
@@ -640,11 +655,11 @@ export function ProductDetailClient({
         </aside>
       </div>
 
-      {/* Related Products */}
+      {/* Sản phẩm liên quan */}
       {related.length > 0 && (
         <section className="mt-20">
-          <h2 className="font-display text-2xl font-bold text-white">
-            Related Releases
+          <h2 className="text-chrome font-display text-2xl font-bold">
+            Sản Phẩm Liên Quan
           </h2>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((p, i) => (

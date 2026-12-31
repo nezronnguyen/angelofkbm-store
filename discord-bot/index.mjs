@@ -1,5 +1,5 @@
 /**
- * ANGELOFKBM STORE — Standalone Persistent Discord Gateway Bot
+ * ANGELOFBKM STORE — Standalone Persistent Discord Gateway Bot
  *
  * Deploy this service separately on a persistent Node.js host (Railway, Fly.io, Render, or VPS).
  * Do NOT run persistent Discord Gateway WebSocket connections inside Vercel serverless functions.
@@ -8,7 +8,7 @@
  * - DISCORD_BOT_TOKEN
  * - DISCORD_GUILD_ID
  * - DISCORD_BOT_API_SECRET   (must match the Next.js server DISCORD_BOT_API_SECRET)
- * - STORE_API_BASE_URL       (e.g. https://angelofkbm-store.vercel.app)
+ * - STORE_API_BASE_URL       (e.g. https://angelofbkm-store.vercel.app)
  */
 
 import { Client, EmbedBuilder, GatewayIntentBits, REST, Routes, SlashCommandBuilder } from "discord.js";
@@ -16,7 +16,7 @@ import { Client, EmbedBuilder, GatewayIntentBits, REST, Routes, SlashCommandBuil
 const token = process.env.DISCORD_BOT_TOKEN;
 const guildId = process.env.DISCORD_GUILD_ID;
 const apiSecret = process.env.DISCORD_BOT_API_SECRET;
-const storeBaseUrl = (process.env.STORE_API_BASE_URL || "https://angelofkbm-store.vercel.app").replace(/\/$/, "");
+const storeBaseUrl = (process.env.STORE_API_BASE_URL || "https://angelofbkm-store.vercel.app").replace(/\/$/, "");
 
 if (!token || !guildId || !apiSecret) {
   console.error("Missing DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, or DISCORD_BOT_API_SECRET.");
@@ -26,11 +26,11 @@ if (!token || !guildId || !apiSecret) {
 const commands = [
   new SlashCommandBuilder()
     .setName("order")
-    .setDescription("Look up an ANGELOFKBM STORE order status by Order ID")
+    .setDescription("Look up an ANGELOFBKM STORE order status by Order ID")
     .addStringOption((opt) =>
       opt
         .setName("order_id")
-        .setDescription("Order ID (e.g. AKBM-20261230-XXXXXX)")
+        .setDescription("Order ID (e.g. AOBKM-20261230-XXXXXX)")
         .setRequired(true)
     ),
 ].map((c) => c.toJSON());
@@ -40,15 +40,19 @@ const client = new Client({
 });
 
 client.once("ready", async (readyClient) => {
-  console.log(`[ANGELOFKBM Bot] Logged in as ${readyClient.user.tag}`);
+  console.log(`[ANGELOFBKM Bot] Logged in as ${readyClient.user.tag}`);
   const rest = new REST({ version: "10" }).setToken(token);
   try {
-    await rest.put(Routes.applicationGuildCommands(readyClient.user.id, guildId), {
-      body: commands,
-    });
-    console.log("[ANGELOFKBM Bot] Guild slash commands registered.");
+    // Use POST (single-command upsert) instead of PUT so we NEVER wipe existing slash commands
+    // if this helper shares the same Discord Application as the main AngelOfBKM Management Bot!
+    for (const cmd of commands) {
+      await rest.post(Routes.applicationGuildCommands(readyClient.user.id, guildId), {
+        body: cmd,
+      });
+    }
+    console.log("[ANGELOFBKM Bot] Guild /order slash command synced safely without overwriting other commands.");
   } catch (err) {
-    console.error("[ANGELOFKBM Bot] Command registration error:", err);
+    console.error("[ANGELOFBKM Bot] Command registration error:", err);
   }
 });
 
@@ -64,7 +68,7 @@ client.on("interactionCreate", async (interaction) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-akbm-bot-secret": apiSecret,
+        "x-aobkm-bot-secret": apiSecret,
       },
       body: JSON.stringify({ action: "lookup_order", orderNumber: orderId }),
     });
@@ -93,13 +97,13 @@ client.on("interactionCreate", async (interaction) => {
           value: order.items.map((i) => `• ${i.productName} ×${i.quantity}`).join("\n") || "N/A",
         }
       )
-      .setFooter({ text: "ANGELOFKBM STORE • Verified Lookup" })
+      .setFooter({ text: "ANGELOFBKM STORE • Verified Lookup" })
       .setTimestamp();
 
     await interaction.editReply({ embeds: [embed] });
   } catch (err) {
-    console.error("[ANGELOFKBM Bot] Lookup error:", err);
-    await interaction.editReply("Could not reach the ANGELOFKBM STORE API.");
+    console.error("[ANGELOFBKM Bot] Lookup error:", err);
+    await interaction.editReply("Could not reach the ANGELOFBKM STORE API.");
   }
 });
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { createPresignedDownloadUrl, isStorageConfigured } from "@/lib/storage/s3";
+import { dbErrorResponse } from "@/lib/api-utils";
 
 export async function GET(
   _request: Request,
@@ -9,106 +10,148 @@ export async function GET(
 ) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
-      { error: "Database not configured." },
+      { error: "Cơ sở dữ liệu chưa được cấu hình." },
       { status: 503 }
     );
   }
 
   const user = await getAuthenticatedUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
   }
 
-  const { id } = await context.params;
+  try {
+    const { id } = await context.params;
 
-  const entitlement = await prisma.download.findUnique({
-    where: { id },
-    include: {
-      product: true,
-      order: { include: { payment: true } },
-    },
-  });
-
-  if (!entitlement) {
-    return NextResponse.json(
-      { error: "Download entitlement not found." },
-      { status: 404 }
-    );
-  }
-
-  if (entitlement.userId !== user.id && user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const isPaidOrFree =
-    entitlement.order.totalCents === 0 ||
-    entitlement.order.payment?.status === "PAID";
-
-  if (!isPaidOrFree) {
-    return NextResponse.json(
-      { error: "Payment verification is required before downloading." },
-      { status: 403 }
-    );
-  }
-
-  if (entitlement.downloadCount >= entitlement.maxDownloads) {
-    return NextResponse.json(
-      { error: "Maximum download limit reached. Open a Discord support ticket to reset." },
-      { status: 403 }
-    );
-  }
-
-  if (!entitlement.product.fileKey) {
-    return NextResponse.json(
-      {
-        error:
-          "This item is fulfilled as a live service or custom Discord ticket delivery rather than a direct ZIP download.",
+    const entitlement = await prisma.download.findUnique({
+      where: { id },
+      include: {
+        product: true,
+        order: { include: { payment: true } },
       },
-      { status: 400 }
-    );
-  }
+    });
 
-  if (!isStorageConfigured()) {
-    return NextResponse.json(
-      {
-        error:
-          "S3-compatible asset storage is not configured yet (STORAGE_ACCESS_KEY / STORAGE_SECRET_KEY / STORAGE_BUCKET). Contact support in Discord with your verified Order ID.",
-        fileKey: entitlement.product.fileKey,
+    if (!entitlement) {
+      return NextResponse.json(
+        { error: "Không tìm thấy quyền tải xuống này." },
+        { status: 404 }
+      );
+    }
+
+    if (entitlement.userId !== user.id && user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Bạn không có quyền truy cập tệp này." },
+        { status: 403 }
+      );
+    }
+
+    const isPaidOrFree =
+      entitlement.order.totalCents === 0 ||
+      entitlement.order.payment?.status === "PAID";
+
+    if (!isPaidOrFree) {
+      return NextResponse.json(
+        { error: "Đơn hàng cần được xác nhận thanh toán trước khi tải xuống." },
+        { status: 403 }
+      );
+    }
+
+    if (entitlement.expiresAt && new Date() > entitlement.expiresAt) {
+      return NextResponse.json(
+        {
+          error:
+            "Liên kết tải xuống đã hết hạn. Vui lòng mở Ticket Discord để được hỗ trợ cấp lại.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (entitlement.downloadCount >= entitlement.maxDownloads) {
+      return NextResponse.json(
+        {
+          error:
+            "Bạn đã dùng hết số lượt tải cho phép. Vui lòng mở Ticket Discord để mở thêm lượt.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!entitlement.product.fileKey) {
+      return NextResponse.json(
+        {
+          error:
+            "Sản phẩm này là dịch vụ trực tiếp hoặc bàn giao qua Ticket Discord, không phải tệp ZIP tải tự động.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!isStorageConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Kho lưu trữ tệp S3 chưa được cấu hình. Vui lòng mở Ticket Discord kèm Mã Đơn Hàng để Staff gửi tệp trực tiếp.",
+          fileKey: entitlement.product.fileKey,
+        },
+        { status: 503 }
+      );
+    }
+
+    const claimed = await prisma.download.updateMany({
+      where: {
+        id: entitlement.id,
+        downloadCount: { lt: entitlement.maxDownloads },
       },
-      { status: 503 }
-    );
-  }
-
-  const signedUrl = await createPresignedDownloadUrl(
-    entitlement.product.fileKey,
-    `${entitlement.product.slug}-v${entitlement.product.version}.zip`,
-    300
-  );
-
-  if (!signedUrl) {
-    return NextResponse.json(
-      { error: "Could not generate secure download link." },
-      { status: 500 }
-    );
-  }
-
-  await prisma.$transaction([
-    prisma.download.update({
-      where: { id: entitlement.id },
       data: {
         downloadCount: { increment: 1 },
         lastDownloadedAt: new Date(),
       },
-    }),
-    prisma.product.update({
+    });
+
+    if (claimed.count === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Bạn đã dùng hết số lượt tải cho phép. Vui lòng mở Ticket Discord để mở thêm lượt.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const signedUrl = await createPresignedDownloadUrl(
+      entitlement.product.fileKey,
+      `${entitlement.product.slug}-v${entitlement.product.version}.zip`,
+      300
+    );
+
+    if (!signedUrl) {
+      await prisma.download
+        .update({
+          where: { id: entitlement.id },
+          data: { downloadCount: { decrement: 1 } },
+        })
+        .catch(() => null);
+      return NextResponse.json(
+        { error: "Không thể tạo liên kết tải bảo mật lúc này." },
+        { status: 500 }
+      );
+    }
+
+    await prisma.product.update({
       where: { id: entitlement.productId },
       data: { downloadCount: { increment: 1 } },
-    }),
-  ]);
+    });
 
-  return NextResponse.json({
-    downloadUrl: signedUrl,
-    expiresInSeconds: 300,
-    remainingDownloads: entitlement.maxDownloads - (entitlement.downloadCount + 1),
-  });
+    return NextResponse.json({
+      downloadUrl: signedUrl,
+      expiresInSeconds: 300,
+      remainingDownloads: Math.max(
+        0,
+        entitlement.maxDownloads - (entitlement.downloadCount + 1)
+      ),
+    });
+  } catch (error) {
+    console.error("[GET /api/downloads/[id]]", error);
+    return dbErrorResponse(error, "Không thể xử lý yêu cầu tải xuống.");
+  }
 }

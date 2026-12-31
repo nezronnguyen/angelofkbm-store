@@ -38,8 +38,8 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const CART_STORAGE_KEY = "akbm_store_cart_v1";
-const WISHLIST_STORAGE_KEY = "akbm_store_wishlist_v1";
+const CART_STORAGE_KEY = "aobkm_store_cart_v1";
+const WISHLIST_STORAGE_KEY = "aobkm_store_wishlist_v1";
 
 function StoreProviderInner({
   children,
@@ -149,7 +149,7 @@ function StoreProviderInner({
           },
         ];
       });
-      notify(`Added "${product.name}" to cart`);
+      notify(`Đã thêm "${product.name}" vào giỏ hàng`);
       if (openDrawer) setCartOpen(true);
     },
     [notify]
@@ -185,8 +185,8 @@ function StoreProviderInner({
       );
       notify(
         exists
-          ? `Removed "${product.name}" from wishlist`
-          : `Saved "${product.name}" to wishlist`,
+          ? `Đã bỏ "${product.name}" khỏi yêu thích`
+          : `Đã lưu "${product.name}" vào yêu thích`,
         "info"
       );
 
@@ -273,12 +273,12 @@ function StoreProviderInner({
               initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
-              className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-[#8B5CF6]/35 bg-[#171923]/95 px-4 py-3 text-sm text-white shadow-xl backdrop-blur-md"
+              className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-[#E11D48]/35 bg-[#141118]/95 px-4 py-3 text-sm text-white shadow-xl backdrop-blur-md"
             >
               {toast.variant === "info" ? (
-                <Info className="h-4 w-4 shrink-0 text-[#6366F1]" />
+                <Info className="h-4 w-4 shrink-0 text-[#DC2626]" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#8B5CF6]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#E11D48]" />
               )}
               <span className="max-w-xs truncate">{toast.text}</span>
               <button

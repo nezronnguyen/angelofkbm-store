@@ -1,18 +1,18 @@
 import { z } from "zod";
 
 export const signupSchema = z.object({
-  name: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
-  email: z.string().trim().email("Enter a valid email address").max(160),
+  name: z.string().trim().min(2, "Họ tên cần ít nhất 2 ký tự").max(80),
+  email: z.string().trim().email("Vui lòng nhập địa chỉ email hợp lệ").max(160),
   password: z
     .string()
-    .min(8, "Password must be at least 8 characters")
+    .min(8, "Mật khẩu cần ít nhất 8 ký tự")
     .max(128),
   discordUsername: z.string().trim().max(64).optional().or(z.literal("")),
 });
 
 export const createOrderSchema = z.object({
-  customerName: z.string().trim().min(2).max(100),
-  customerEmail: z.string().trim().email().max(160),
+  customerName: z.string().trim().min(2, "Vui lòng nhập họ tên hợp lệ").max(100),
+  customerEmail: z.string().trim().email("Vui lòng nhập email hợp lệ").max(160),
   discordUsername: z.string().trim().max(64).optional().or(z.literal("")),
   paymentMethod: z.enum([
     "MANUAL_BANK_TRANSFER",
@@ -27,27 +27,28 @@ export const createOrderSchema = z.object({
     .array(
       z.object({
         productId: z.string().min(1),
+        slug: z.string().min(1).optional(),
         quantity: z.number().int().min(1).max(20),
       })
     )
-    .min(1, "Your cart is empty")
+    .min(1, "Giỏ hàng của bạn đang trống")
     .max(25),
 });
 
 export const createReviewSchema = z.object({
   productId: z.string().min(1),
   rating: z.number().int().min(1).max(5),
-  title: z.string().trim().min(2).max(120),
-  comment: z.string().trim().min(8).max(1500),
+  title: z.string().trim().min(2, "Tiêu đề đánh giá quá ngắn").max(120),
+  comment: z.string().trim().min(8, "Nội dung đánh giá cần ít nhất 8 ký tự").max(1500),
 });
 
 export const createTicketSchema = z.object({
-  email: z.string().trim().email().max(160),
+  email: z.string().trim().email("Vui lòng nhập email hợp lệ").max(160),
   discordUsername: z.string().trim().max(64).optional().or(z.literal("")),
-  subject: z.string().trim().min(4).max(160),
+  subject: z.string().trim().min(4, "Tiêu đề cần ít nhất 4 ký tự").max(160),
   category: z.string().trim().min(2).max(60),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
-  message: z.string().trim().min(12).max(3000),
+  message: z.string().trim().min(12, "Nội dung chi tiết cần ít nhất 12 ký tự").max(3000),
 });
 
 export const adminProductSchema = z.object({
@@ -71,7 +72,7 @@ export const adminProductSchema = z.object({
   isTrending: z.boolean().default(false),
   isDiscordExclusive: z.boolean().default(false),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("PUBLISHED"),
-  creatorName: z.string().trim().min(2).max(80).default("ANGELOFKBM Studio"),
+  creatorName: z.string().trim().min(2).max(80).default("ANGELOFBKM Studio"),
   thumbnailUrl: z.string().trim().min(1).max(500),
   galleryUrls: z.array(z.string().trim().max(500)).default([]),
   tags: z.array(z.string().trim().max(40)).default([]),

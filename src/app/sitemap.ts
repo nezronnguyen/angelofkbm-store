@@ -1,10 +1,14 @@
 import type { MetadataRoute } from "next";
 import { getProducts } from "@/lib/data/marketplace";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    "https://angelofkbm-store.vercel.app";
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://angelofkbm-store.vercel.app");
 
   const staticRoutes = [
     "",

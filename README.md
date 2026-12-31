@@ -1,14 +1,14 @@
-# ANGELOFKBM STORE
+# ANGELOFBKM STORE
 
 > **YOUR WORLD. YOUR GAME. YOUR EXPERIENCE.**
 
-A production-ready, multi-category gaming marketplace inspired by the streamlined browsing experience of FiveVault and built specifically for **ANGELOFKBM STORE**—combining **FiveM Development & Resources**, **Minecraft Mods & Services**, **Zero-Password Roblox Co-Op Services**, **Digital Products**, **Discord Store**, and **Custom Gaming Development**.
+A production-ready, multi-category gaming marketplace inspired by the streamlined browsing experience of FiveVault and built specifically for **ANGELOFBKM STORE**—combining **FiveM Development & Resources**, **Minecraft Mods & Services**, **Zero-Password Roblox Co-Op Services**, **Digital Products**, **Discord Store**, and **Custom Gaming Development**.
 
 ---
 
 ## Key Features
 
-- **FiveVault-Inspired Obsidian Dark UI**: Deep `#08090D` obsidian canvas, `#11131B` secondary panels, `#171923` cards, `#8B5CF6` violet neon & `#6366F1` indigo highlights, responsive grids, Lucide icons, and Framer Motion transitions.
+- **ANGELOFBKM STUDIO Crimson-Obsidian Dark UI**: Deep `#060609` obsidian canvas, `#0E0C12` secondary panels, `#141118` glass cards, `#E11D48` / `#FF1E42` crimson neon & metallic chrome highlights, 3D tilt hover showcase cards, Lucide icons, and Framer Motion scroll reveals.
 - **Complete Marketplace Pages**:
   - `/` — Homepage (Hero banner, featured categories, trending products, latest releases, popular services, Discord community banner, customer reviews).
   - `/store` — Unified catalog with sidebar filters, instant search, and sorting.
@@ -79,7 +79,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Deploying to Vercel
 
-1. Connect the `angelofkbm-store` GitHub repository in the [Vercel Dashboard](https://vercel.com/).
+1. Connect the `angelofbkm-store` GitHub repository in the [Vercel Dashboard](https://vercel.com/).
 2. Attach a managed PostgreSQL database (Neon, Supabase, or Vercel Postgres) and configure the environment variables from `.env.example`.
 3. Run `npx prisma db push && npm run db:seed` against your production `DATABASE_URL`.
 4. Deploy from `main` — Vercel automatically runs `prisma generate && next build` on every push.
@@ -93,7 +93,7 @@ Because persistent Discord Gateway WebSockets cannot stay open inside Vercel ser
 ```bash
 cd discord-bot
 npm install
-DISCORD_BOT_TOKEN=... DISCORD_GUILD_ID=... DISCORD_BOT_API_SECRET=... STORE_API_BASE_URL=https://angelofkbm-store.vercel.app npm start
+DISCORD_BOT_TOKEN=... DISCORD_GUILD_ID=... DISCORD_BOT_API_SECRET=... STORE_API_BASE_URL=https://angelofbkm-store.vercel.app npm start
 ```
 
 ---

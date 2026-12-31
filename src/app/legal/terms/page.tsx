@@ -1,68 +1,70 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Service",
-  description: "Terms of Service for ANGELOFKBM STORE digital products and studio services.",
+  title: "Điều Khoản Dịch Vụ",
+  description:
+    "Điều khoản sử dụng sản phẩm số và dịch vụ tại ANGELOFBKM STUDIO.",
 };
 
 export default function TermsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="rounded-3xl border border-white/[0.08] bg-[#11131B] p-8 sm:p-10">
-        <h1 className="font-display text-3xl font-bold text-white">
-          Terms of Service
+      <div className="rounded-3xl border border-white/[0.08] bg-[#0E0C12] p-8 sm:p-10">
+        <h1 className="text-chrome font-display text-3xl font-bold">
+          Điều Khoản Dịch Vụ
         </h1>
         <p className="mt-2 text-xs text-[#9295A5]">
-          Effective Date: December 2026 • ANGELOFKBM STORE
+          Hiệu lực từ: Tháng 12/2026 • ANGELOFBKM STUDIO
         </p>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#B4B7C7]">
           <section>
             <h2 className="font-display text-lg font-bold text-white">
-              1. Digital Licensing &amp; Usage
+              1. Bản Quyền &amp; Phạm Vi Sử Dụng Sản Phẩm Số
             </h2>
             <p className="mt-2">
-              Each digital release (FiveM scripts, MLOs, vehicles, EUP,
-              Minecraft modpacks, plugins, shaders, or Discord bots) grants a
-              non-exclusive license for your server or community unless
-              explicitly commissioned as exclusive custom development.
-              Redistribution, reselling, or leaking purchased files is strictly
-              prohibited.
+              Mỗi sản phẩm số (FiveM Script, Maps/MLO, Launcher, UI Launcher,
+              Minecraft Modpack, Plugin hoặc Discord Bot) được cấp quyền sử dụng
+              cho server hoặc cộng đồng của bạn, trừ khi có thỏa thuận đặt code
+              độc quyền riêng. Nghiêm cấm hành vi chia sẻ lậu (leak), bán lại
+              hoặc phát tán trái phép mã nguồn đã mua.
             </p>
           </section>
 
           <section>
             <h2 className="font-display text-lg font-bold text-white">
-              2. Payment Verification
+              2. Quy Trình Xác Thực Thanh Toán
             </h2>
             <p className="mt-2">
-              Orders placed via Manual Bank Transfer or Discord Store Ticket
-              remain in PENDING status until verified by ANGELOFKBM STORE staff
-              or an authorized signed payment webhook. Digital download
-              entitlements unlock strictly after verified payment confirmation.
+              Đơn hàng đặt qua Chuyển Khoản Ngân Hàng (VietQR) hoặc Ticket
+              Discord sẽ giữ trạng thái Chờ xác nhận cho tới khi giao dịch được
+              đội ngũ ANGELOFBKM STUDIO hoặc hệ thống Webhook đối soát thành
+              công. Quyền tải file và Role Khách Hàng chỉ được mở sau khi thanh
+              toán đã xác thực.
             </p>
           </section>
 
           <section>
             <h2 className="font-display text-lg font-bold text-white">
-              3. Roblox Services Safety Conduct
+              3. Quy Tắc An Toàn Khi Dùng Dịch Vụ Cày Thuê
             </h2>
             <p className="mt-2">
-              All Roblox leveling, quest completion, grinding, and progression
-              services operate exclusively via live co-op gameplay in private
-              servers. ANGELOFKBM STORE never requests, collects, or stores
-              Roblox passwords, 2FA recovery codes, or authentication cookies.
+              Các gói hỗ trợ cày cấp, săn boss, kéo nhiệm vụ ưu tiên hình thức
+              chơi cùng (Co-Op) trực tiếp trong server VIP riêng tư. ANGELOFBKM
+              STUDIO cam kết minh bạch quy trình và bảo mật thông tin khách
+              hàng, không thu thập trái phép mật khẩu hay cookie ngoài phạm vi
+              khách tự nguyện trao đổi trong Ticket chính thức.
             </p>
           </section>
 
           <section>
             <h2 className="font-display text-lg font-bold text-white">
-              4. Trademarks
+              4. Quyền Sở Hữu Thương Hiệu
             </h2>
             <p className="mt-2">
-              ANGELOFKBM STORE is an independent studio and marketplace and is
-              not affiliated with Rockstar Games, Cfx.re, Mojang AB, Roblox
-              Corporation, or Discord Inc.
+              ANGELOFBKM STUDIO là studio phát triển độc lập, không trực thuộc
+              Rockstar Games, Cfx.re, Mojang AB, Roblox Corporation hay Discord
+              Inc.
             </p>
           </section>
         </div>

@@ -22,14 +22,14 @@ import { useStore } from "@/components/providers/StoreProvider";
 import { cn, formatPrice } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/store", label: "Explore" },
+  { href: "/store", label: "Gian Hàng" },
   { href: "/fivem", label: "FiveM" },
   { href: "/minecraft", label: "Minecraft" },
-  { href: "/roblox", label: "Roblox" },
+  { href: "/roblox", label: "Cày Thuê" },
   { href: "/discord-store", label: "Discord Store" },
-  { href: "/services", label: "Services" },
-  { href: "/community", label: "Community" },
-  { href: "/support", label: "Support" },
+  { href: "/services", label: "Dịch Vụ" },
+  { href: "/community", label: "Cộng Đồng" },
+  { href: "/support", label: "Hỗ Trợ" },
 ];
 
 interface SearchSuggestion {
@@ -111,21 +111,21 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full">
-      {/* Subtle Top Announcement Bar */}
+      {/* Thanh thông báo trên cùng */}
       {siteConfig.announcementActive &&
         siteConfig.announcementText &&
         !bannerDismissed && (
-          <div className="border-b border-[#8B5CF6]/20 bg-[#11131B] px-4 py-2 text-xs text-[#D6D8E4]">
+          <div className="border-b border-[#E11D48]/25 bg-[#0E0C12] px-4 py-2 text-xs text-[#E5E0EC]">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-              <div className="flex items-center gap-2 truncate">
-                <span className="inline-flex h-1.5 w-1.5 shrink-0 rounded-full bg-[#8B5CF6]" />
+              <div className="flex items-center gap-2.5 truncate">
+                <span className="crimson-live-dot inline-flex h-2 w-2 shrink-0 rounded-full bg-[#FF1E42]" />
                 <span className="truncate">{siteConfig.announcementText}</span>
               </div>
               <button
                 type="button"
-                aria-label="Dismiss announcement"
+                aria-label="Đóng thông báo"
                 onClick={() => setBannerDismissed(true)}
-                className="shrink-0 text-[#9295A5] hover:text-white"
+                className="shrink-0 text-[#9A96A6] transition hover:text-white"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -133,13 +133,13 @@ export function Navbar() {
           </div>
         )}
 
-      {/* Main Sticky Glass Header */}
-      <div className="vault-glass border-b border-white/[0.07]">
+      {/* Header chính hiệu ứng kính mờ */}
+      <div className="vault-glass border-b border-white/[0.08]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <BrandLogo />
             <nav
-              aria-label="Primary navigation"
+              aria-label="Điều hướng chính"
               className="hidden items-center gap-1 xl:flex"
             >
               {NAV_LINKS.map((link) => {
@@ -153,8 +153,8 @@ export function Navbar() {
                     className={cn(
                       "rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition",
                       active
-                        ? "bg-[#8B5CF6]/15 text-white ring-1 ring-[#8B5CF6]/35"
-                        : "text-[#9295A5] hover:bg-white/[0.04] hover:text-white"
+                        ? "bg-[#E11D48]/18 text-white ring-1 ring-[#E11D48]/45"
+                        : "text-[#9A96A6] hover:bg-white/[0.05] hover:text-white"
                     )}
                   >
                     {link.label}
@@ -164,25 +164,24 @@ export function Navbar() {
             </nav>
           </div>
 
-          {/* Search & Actions */}
+          {/* Tìm kiếm & Thao tác */}
           <div className="flex items-center gap-2.5">
-            {/* Desktop Global Search with Suggestions */}
-            <div ref={searchRef} className="relative hidden w-60 md:block lg:w-72">
+            <div ref={searchRef} className="relative hidden w-56 md:block lg:w-64">
               <form onSubmit={handleSearchSubmit}>
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9295A5]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A6]" />
                 <input
                   type="search"
                   value={query}
                   onFocus={() => setSearchFocused(true)}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search scripts, mods, MLO..."
-                  aria-label="Search marketplace"
-                  className="h-9 w-full rounded-xl border border-white/10 bg-[#08090D]/90 pl-9 pr-3 text-xs text-white placeholder-[#9295A5] transition focus:border-[#8B5CF6] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/25"
+                  placeholder="Tìm script, launcher, modpack..."
+                  aria-label="Tìm kiếm sản phẩm"
+                  className="h-9 w-full rounded-xl border border-white/10 bg-[#060609]/90 pl-9 pr-3 text-xs text-white placeholder-[#9A96A6] transition focus:border-[#E11D48] focus:outline-none focus:ring-2 focus:ring-[#E11D48]/25"
                 />
               </form>
 
               {searchFocused && query.trim().length > 0 && (
-                <div className="absolute right-0 top-11 z-50 w-96 overflow-hidden rounded-2xl border border-white/10 bg-[#11131B] shadow-2xl">
+                <div className="absolute right-0 top-11 z-50 w-96 overflow-hidden rounded-2xl border border-white/10 bg-[#0E0C12] shadow-2xl">
                   {suggestions.length > 0 ? (
                     <ul className="divide-y divide-white/[0.05]">
                       {suggestions.map((item) => (
@@ -195,7 +194,7 @@ export function Navbar() {
                             }}
                             className="flex items-center gap-3 p-3 transition hover:bg-white/[0.04]"
                           >
-                            <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-lg bg-[#171923]">
+                            <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-lg bg-[#141118]">
                               <Image
                                 src={item.thumbnailUrl}
                                 alt={item.name}
@@ -208,14 +207,14 @@ export function Navbar() {
                               <p className="truncate text-xs font-semibold text-white">
                                 {item.name}
                               </p>
-                              <p className="mt-0.5 text-[11px] text-[#9295A5]">
+                              <p className="mt-0.5 text-[11px] text-[#9A96A6]">
                                 {item.categoryName}
                                 {item.frameworks.length > 0
                                   ? ` • ${item.frameworks.join(", ")}`
                                   : ""}
                               </p>
                             </div>
-                            <span className="shrink-0 text-xs font-bold text-[#C4B5FD]">
+                            <span className="shrink-0 text-xs font-bold text-[#FDA4AF]">
                               {formatPrice(item.priceCents, item.isFree)}
                             </span>
                           </Link>
@@ -223,107 +222,107 @@ export function Navbar() {
                       ))}
                     </ul>
                   ) : (
-                    <div className="p-4 text-center text-xs text-[#9295A5]">
-                      No instant matches for &ldquo;{query}&rdquo;. Press Enter
-                      for full catalog search.
+                    <div className="p-4 text-center text-xs text-[#9A96A6]">
+                      Không tìm thấy gợi ý cho &ldquo;{query}&rdquo;. Nhấn Enter
+                      để tìm toàn bộ gian hàng.
                     </div>
                   )}
                   <button
                     type="button"
                     onClick={handleSearchSubmit}
-                    className="flex w-full items-center justify-center border-t border-white/[0.07] bg-[#171923] px-4 py-2.5 text-xs font-semibold text-[#C4B5FD] hover:text-white"
+                    className="flex w-full items-center justify-center border-t border-white/[0.07] bg-[#141118] px-4 py-2.5 text-xs font-semibold text-[#FDA4AF] hover:text-white"
                   >
-                    View all results for &ldquo;{query}&rdquo;
+                    Xem tất cả kết quả cho &ldquo;{query}&rdquo;
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Discord Link */}
+            {/* Nút Discord */}
             <a
               href={siteConfig.discordInviteUrl}
               target="_blank"
               rel="noopener noreferrer"
-              title="Join ANGELOFKBM Discord"
-              className="hidden h-9 items-center gap-1.5 rounded-xl border border-[#6366F1]/35 bg-[#6366F1]/12 px-3 text-xs font-semibold text-[#C7D2FE] transition hover:bg-[#6366F1]/25 sm:inline-flex"
+              title="Tham gia Server Discord ANGELOFBKM STUDIO"
+              className="hidden h-9 items-center gap-1.5 rounded-xl border border-[#E11D48]/35 bg-[#E11D48]/12 px-3 text-xs font-semibold text-[#FECDD3] transition hover:bg-[#E11D48]/25 sm:inline-flex"
             >
-              <MessageSquare className="h-3.5 w-3.5" />
+              <MessageSquare className="h-3.5 w-3.5 text-[#FF1E42]" />
               <span className="hidden lg:inline">Discord</span>
             </a>
 
-            {/* Wishlist Shortcut */}
+            {/* Yêu thích */}
             <Link
               href="/dashboard?tab=wishlist"
-              aria-label="Wishlist"
-              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#171923] text-[#9295A5] transition hover:border-[#8B5CF6]/50 hover:text-white"
+              aria-label="Danh sách yêu thích"
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#141118] text-[#9A96A6] transition hover:border-[#E11D48]/50 hover:text-white"
             >
               <Heart className="h-4 w-4" />
               {wishlistIds.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6366F1] px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white">
                   {wishlistIds.length}
                 </span>
               )}
             </Link>
 
-            {/* Cart Trigger */}
+            {/* Giỏ hàng */}
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              aria-label="Open cart"
-              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#171923] text-[#9295A5] transition hover:border-[#8B5CF6]/50 hover:text-white"
+              aria-label="Mở giỏ hàng"
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#141118] text-[#9A96A6] transition hover:border-[#E11D48]/50 hover:text-white"
             >
               <ShoppingCart className="h-4 w-4" />
               {cartCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#8B5CF6] px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E11D48] px-1 text-[10px] font-bold text-white">
                   {cartCount}
                 </span>
               )}
             </button>
 
-            {/* Account / Auth */}
+            {/* Tài khoản / Đăng nhập */}
             {session?.user ? (
               <div ref={accountRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setAccountOpen((o) => !o)}
-                  className="flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-[#171923] px-2.5 text-xs font-semibold text-white transition hover:border-[#8B5CF6]/50"
+                  className="flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-[#141118] px-2.5 text-xs font-semibold text-white transition hover:border-[#E11D48]/50"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#8B5CF6]/20 text-[#C4B5FD]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#E11D48]/20 text-[#FDA4AF]">
                     <User className="h-3.5 w-3.5" />
                   </span>
                   <span className="hidden max-w-24 truncate sm:inline">
                     {session.user.discordUsername ||
                       session.user.name ||
-                      "Account"}
+                      "Tài khoản"}
                   </span>
                 </button>
 
                 {accountOpen && (
-                  <div className="absolute right-0 top-11 z-50 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#11131B] p-1.5 shadow-2xl">
+                  <div className="absolute right-0 top-11 z-50 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#0E0C12] p-1.5 shadow-2xl">
                     <div className="border-b border-white/[0.06] px-3 py-2">
                       <p className="truncate text-xs font-semibold text-white">
-                        {session.user.name || "Member"}
+                        {session.user.name || "Thành viên"}
                       </p>
-                      <p className="truncate text-[11px] text-[#9295A5]">
+                      <p className="truncate text-[11px] text-[#9A96A6]">
                         {session.user.email}
                       </p>
                     </div>
                     <Link
                       href="/dashboard"
                       onClick={() => setAccountOpen(false)}
-                      className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#D6D8E4] hover:bg-white/[0.05] hover:text-white"
+                      className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#E5E0EC] hover:bg-white/[0.05] hover:text-white"
                     >
-                      <LayoutDashboard className="h-4 w-4 text-[#8B5CF6]" />
-                      User Dashboard
+                      <LayoutDashboard className="h-4 w-4 text-[#FF1E42]" />
+                      Trang Tài Khoản
                     </Link>
                     {session.user.role === "ADMIN" && (
                       <Link
                         href="/admin"
                         onClick={() => setAccountOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#C4B5FD] hover:bg-[#8B5CF6]/15"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#FDA4AF] hover:bg-[#E11D48]/15"
                       >
-                        <Shield className="h-4 w-4 text-[#8B5CF6]" />
-                        Admin Panel
+                        <Shield className="h-4 w-4 text-[#FF1E42]" />
+                        Bảng Quản Trị (Admin)
                       </Link>
                     )}
                     <button
@@ -332,7 +331,7 @@ export function Navbar() {
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10"
                     >
                       <LogOut className="h-4 w-4" />
-                      Sign Out
+                      Đăng Xuất
                     </button>
                   </div>
                 )}
@@ -340,18 +339,18 @@ export function Navbar() {
             ) : (
               <Link
                 href="/auth/signin"
-                className="hidden h-9 items-center rounded-xl bg-[#8B5CF6] px-3.5 text-xs font-semibold text-white transition hover:bg-[#7C3AED] sm:inline-flex"
+                className="btn-crimson-glow hidden h-9 items-center rounded-xl px-4 text-xs font-bold text-white sm:inline-flex"
               >
-                Sign In
+                Đăng Nhập
               </Link>
             )}
 
-            {/* Mobile Hamburger */}
+            {/* Menu Mobile */}
             <button
               type="button"
               onClick={() => setMobileOpen((o) => !o)}
-              aria-label="Toggle menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#171923] text-white xl:hidden"
+              aria-label="Mở menu"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#141118] text-white xl:hidden"
             >
               {mobileOpen ? (
                 <X className="h-4 w-4" />
@@ -363,17 +362,17 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Menu Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-b border-white/10 bg-[#11131B] px-4 py-4 xl:hidden">
+        <div className="border-b border-white/10 bg-[#0E0C12] px-4 py-4 xl:hidden">
           <form onSubmit={handleSearchSubmit} className="relative mb-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9295A5]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A6]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search FiveM, Minecraft, Roblox..."
-              className="h-10 w-full rounded-xl border border-white/10 bg-[#08090D] pl-9 pr-3 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+              placeholder="Tìm FiveM, Minecraft, Cày Thuê..."
+              className="h-10 w-full rounded-xl border border-white/10 bg-[#060609] pl-9 pr-3 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
             />
           </form>
           <div className="grid grid-cols-2 gap-1.5">
@@ -387,8 +386,8 @@ export function Navbar() {
                   className={cn(
                     "rounded-xl px-3 py-2.5 text-sm font-medium transition",
                     active
-                      ? "bg-[#8B5CF6]/20 text-white"
-                      : "bg-[#171923] text-[#9295A5] hover:text-white"
+                      ? "bg-[#E11D48]/20 text-white ring-1 ring-[#E11D48]/40"
+                      : "bg-[#141118] text-[#9A96A6] hover:text-white"
                   )}
                 >
                   {link.label}
@@ -400,17 +399,17 @@ export function Navbar() {
             <Link
               href={session?.user ? "/dashboard" : "/auth/signin"}
               onClick={() => setMobileOpen(false)}
-              className="flex-1 rounded-xl bg-[#8B5CF6] py-2.5 text-center text-sm font-semibold text-white"
+              className="btn-crimson-glow flex-1 rounded-xl py-2.5 text-center text-sm font-bold text-white"
             >
-              {session?.user ? "Dashboard" : "Sign In / Register"}
+              {session?.user ? "Tài Khoản" : "Đăng Nhập / Đăng Ký"}
             </Link>
             <a
               href={siteConfig.discordInviteUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 rounded-xl border border-[#6366F1]/40 bg-[#6366F1]/15 py-2.5 text-center text-sm font-semibold text-[#C7D2FE]"
+              className="flex-1 rounded-xl border border-[#E11D48]/40 bg-[#E11D48]/15 py-2.5 text-center text-sm font-semibold text-[#FECDD3]"
             >
-              Join Discord
+              Vào Discord
             </a>
           </div>
         </div>

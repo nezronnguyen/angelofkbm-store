@@ -40,18 +40,23 @@ const providers: NextAuthConfig["providers"] = [
 
       if (!email || !password) return null;
 
-      const user = await prisma.user.findUnique({ where: { email } });
-      if (!user || !user.passwordHash || user.suspended) return null;
+      try {
+        const user = await prisma.user.findUnique({ where: { email } });
+        if (!user || !user.passwordHash || user.suspended) return null;
 
-      const valid = await bcrypt.compare(password, user.passwordHash);
-      if (!valid) return null;
+        const valid = await bcrypt.compare(password, user.passwordHash);
+        if (!valid) return null;
 
-      return {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        image: user.image,
-      };
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+        };
+      } catch (err) {
+        console.error("[Auth] Credentials authorize failed:", err);
+        return null;
+      }
     },
   }),
 ];
@@ -76,8 +81,9 @@ const config: NextAuthConfig = {
   trustHost: true,
   secret:
     process.env.AUTH_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
     (process.env.NODE_ENV !== "production"
-      ? "angelofkbm-dev-only-secret-change-in-production"
+      ? "angelofbkm-dev-only-secret-change-in-production"
       : undefined),
   pages: {
     signIn: "/auth/signin",
@@ -85,46 +91,18 @@ const config: NextAuthConfig = {
   },
   providers,
   callbacks: {
-    async signIn({ user, account, profile }) {
+    async signIn({ user }) {
       if (!isDatabaseConfigured()) return false;
 
       if (user.email) {
-        const existing = await prisma.user.findUnique({
-          where: { email: user.email.toLowerCase() },
-          select: { id: true, suspended: true },
-        });
-        if (existing?.suspended) return false;
-      }
-
-      // Sync Discord username/avatar/ID into User profile on OAuth sign-in
-      if (account?.provider === "discord" && user.id) {
-        const discordProfile = profile as {
-          id?: string;
-          username?: string;
-          global_name?: string;
-          avatar?: string;
-        } | null;
-
-        const discordId = discordProfile?.id || account.providerAccountId;
-        const discordUsername =
-          discordProfile?.username || discordProfile?.global_name || user.name;
-        const discordAvatar =
-          discordProfile?.avatar && discordId
-            ? `https://cdn.discordapp.com/avatars/${discordId}/${discordProfile.avatar}.png`
-            : user.image;
-
         try {
-          await prisma.user.update({
-            where: { id: user.id },
-            data: {
-              discordId,
-              discordUsername,
-              discordAvatar,
-              image: user.image || discordAvatar,
-            },
+          const existing = await prisma.user.findUnique({
+            where: { email: user.email.toLowerCase() },
+            select: { id: true, suspended: true },
           });
+          if (existing?.suspended) return false;
         } catch {
-          // Ignore update race if adapter creates user immediately after
+          return false;
         }
       }
 
@@ -164,6 +142,9 @@ const config: NextAuthConfig = {
       return token;
     },
     async session({ session, token }) {
+      if (token.suspended) {
+        return { ...session, user: undefined as unknown as typeof session.user };
+      }
       if (session.user && token.sub) {
         session.user.id = token.sub;
         session.user.role =
@@ -177,6 +158,42 @@ const config: NextAuthConfig = {
       return session;
     },
   },
+  events: {
+    // Runs AFTER PrismaAdapter persists the user, guaranteeing first-time Discord OAuth sync never races
+    async signIn({ user, account, profile }) {
+      if (!isDatabaseConfigured() || account?.provider !== "discord" || !user.id) {
+        return;
+      }
+      const discordProfile = profile as {
+        id?: string;
+        username?: string;
+        global_name?: string;
+        avatar?: string;
+      } | null;
+
+      const discordId = discordProfile?.id || account.providerAccountId;
+      const discordUsername =
+        discordProfile?.username || discordProfile?.global_name || user.name;
+      const discordAvatar =
+        discordProfile?.avatar && discordId
+          ? `https://cdn.discordapp.com/avatars/${discordId}/${discordProfile.avatar}.png`
+          : user.image;
+
+      try {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            discordId,
+            discordUsername,
+            discordAvatar,
+            image: user.image || discordAvatar,
+          },
+        });
+      } catch {
+        // Non-fatal sync fallback
+      }
+    },
+  },
 };
 
 export const { handlers, auth, signIn, signOut } = NextAuth(config);
@@ -185,29 +202,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth(config);
  * Server-side authenticated user lookup. Always checks live DB role/suspension state.
  */
 export async function getAuthenticatedUser() {
-  const session = await auth();
-  if (!session?.user?.id) return null;
-
   if (!isDatabaseConfigured()) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      image: true,
-      role: true,
-      suspended: true,
-      discordId: true,
-      discordUsername: true,
-      discordAvatar: true,
-      createdAt: true,
-    },
-  });
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return null;
 
-  if (!user || user.suspended) return null;
-  return user;
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        role: true,
+        suspended: true,
+        discordId: true,
+        discordUsername: true,
+        discordAvatar: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user || user.suspended) return null;
+    return user;
+  } catch (err) {
+    console.error("[Auth] Failed to query authenticated user:", err);
+    return null;
+  }
 }
 
 /**

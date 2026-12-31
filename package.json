@@ -1,9 +1,10 @@
 {
-  "name": "angelofkbm-store",
+  "name": "angelofbkm-store",
   "version": "1.0.0",
   "private": true,
-  "description": "ANGELOFKBM STORE — Premium Multi-Category Gaming Marketplace (FiveM, Minecraft, Roblox Services, Digital Products, Discord Store & Custom Development)",
+  "description": "ANGELOFBKM STORE — Premium Multi-Category Gaming Marketplace (FiveM, Minecraft, Roblox Services, Digital Products, Discord Store & Custom Development)",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",

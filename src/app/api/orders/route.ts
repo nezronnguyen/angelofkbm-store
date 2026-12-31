@@ -6,6 +6,7 @@ import { generateOrderNumber } from "@/lib/utils";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { notifyDiscordNewOrder } from "@/lib/discord/client";
 import { getPaymentConfiguration } from "@/lib/payments/gateway";
+import { dbErrorResponse, parseJsonBody } from "@/lib/api-utils";
 
 export async function GET() {
   if (!isDatabaseConfigured()) {
@@ -14,25 +15,33 @@ export async function GET() {
 
   const user = await getAuthenticatedUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập để xem đơn hàng." },
+      { status: 401 }
+    );
   }
 
-  const orders = await prisma.order.findMany({
-    where: { userId: user.id },
-    include: {
-      items: {
-        include: {
-          product: {
-            select: { slug: true, thumbnailUrl: true, marketplace: true },
+  try {
+    const orders = await prisma.order.findMany({
+      where: { userId: user.id },
+      include: {
+        items: {
+          include: {
+            product: {
+              select: { slug: true, thumbnailUrl: true, marketplace: true },
+            },
           },
         },
+        payment: true,
       },
-      payment: true,
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    });
 
-  return NextResponse.json({ orders, databaseConnected: true });
+    return NextResponse.json({ orders, databaseConnected: true });
+  } catch (error) {
+    console.error("[GET /api/orders]", error);
+    return dbErrorResponse(error, "Không thể tải danh sách đơn hàng.");
+  }
 }
 
 export async function POST(request: Request) {
@@ -40,7 +49,7 @@ export async function POST(request: Request) {
   const rl = checkRateLimit(`order:${ip}`, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: "Too many checkout requests. Please try again in a minute." },
+      { error: "Bạn thao tác đặt hàng quá nhanh. Vui lòng thử lại sau 1 phút." },
       { status: 429 }
     );
   }
@@ -49,7 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "PostgreSQL database is not connected yet. Configure DATABASE_URL and run Prisma migrations to create real persistent orders.",
+          "Cơ sở dữ liệu PostgreSQL chưa được kết nối. Vui lòng cấu hình DATABASE_URL trên Vercel hoặc đặt hàng trực tiếp qua Ticket Discord.",
         code: "DATABASE_UNCONFIGURED",
       },
       { status: 503 }
@@ -57,11 +66,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json();
-    const parsed = createOrderSchema.safeParse(body);
+    const raw = await parseJsonBody(request);
+    if (!raw.ok) {
+      return NextResponse.json(
+        { error: "Dữ liệu gửi lên không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    const parsed = createOrderSchema.safeParse(raw.data);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid checkout payload." },
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            "Thông tin thanh toán chưa đầy đủ hoặc không hợp lệ.",
+        },
         { status: 400 }
       );
     }
@@ -70,36 +90,63 @@ export async function POST(request: Request) {
     const productIds = Array.from(
       new Set(parsed.data.items.map((i) => i.productId))
     );
+    const productSlugs = Array.from(
+      new Set(
+        parsed.data.items
+          .map((i) => i.slug)
+          .filter((s): s is string => Boolean(s))
+      )
+    );
 
-    // Server-side authoritative pricing lookup
+    // Tra cứu giá chuẩn từ máy chủ (hỗ trợ khớp theo ID hoặc slug)
     const dbProducts = await prisma.product.findMany({
-      where: { id: { in: productIds }, status: "PUBLISHED" },
+      where: {
+        status: "PUBLISHED",
+        OR: [
+          { id: { in: productIds } },
+          ...(productSlugs.length > 0 ? [{ slug: { in: productSlugs } }] : []),
+        ],
+      },
     });
 
-    if (dbProducts.length !== productIds.length) {
-      return NextResponse.json(
-        { error: "One or more products in your cart are no longer available." },
-        { status: 400 }
-      );
-    }
+    const byId = new Map(dbProducts.map((p) => [p.id, p]));
+    const bySlug = new Map(dbProducts.map((p) => [p.slug, p]));
 
-    const productMap = new Map(dbProducts.map((p) => [p.id, p]));
     let subtotalCents = 0;
-    const normalizedItems = parsed.data.items.map((item) => {
-      const prod = productMap.get(item.productId)!;
+    const normalizedItems: Array<{
+      productId: string;
+      productName: string;
+      unitPriceCents: number;
+      quantity: number;
+    }> = [];
+
+    for (const item of parsed.data.items) {
+      const prod =
+        byId.get(item.productId) ||
+        (item.slug ? bySlug.get(item.slug) : undefined);
+      if (!prod) {
+        return NextResponse.json(
+          {
+            error:
+              "Một hoặc nhiều sản phẩm trong giỏ hàng hiện không còn khả dụng. Vui lòng làm mới giỏ hàng.",
+          },
+          { status: 400 }
+        );
+      }
       const unitPrice = prod.isFree ? 0 : prod.priceCents;
       subtotalCents += unitPrice * item.quantity;
-      return {
+      normalizedItems.push({
         productId: prod.id,
         productName: prod.name,
         unitPriceCents: unitPrice,
         quantity: item.quantity,
-      };
-    });
+      });
+    }
 
-    // Server-side discount verification
+    // Xác thực mã giảm giá phía máy chủ
     let discountCents = 0;
     let appliedDiscountCode: string | null = null;
+    let appliedDiscountMaxUses: number | null = null;
     if (parsed.data.discountCode?.trim()) {
       const code = parsed.data.discountCode.trim().toUpperCase();
       const disc = await prisma.discount.findUnique({ where: { code } });
@@ -120,9 +167,12 @@ export async function POST(request: Request) {
               )
             : Math.min(subtotalCents, disc.value);
         appliedDiscountCode = disc.code;
+        appliedDiscountMaxUses = disc.maxUses;
       } else {
         return NextResponse.json(
-          { error: `Promo code "${code}" is invalid or ineligible for this order.` },
+          {
+            error: `Mã giảm giá "${code}" không hợp lệ hoặc không đủ điều kiện áp dụng.`,
+          },
           { status: 400 }
         );
       }
@@ -131,7 +181,6 @@ export async function POST(request: Request) {
     const totalCents = Math.max(0, subtotalCents - discountCents);
     const isTrulyFree = totalCents === 0;
 
-    // Never allow fake gateway confirmation if gateway credentials are not configured
     const paymentCfg = getPaymentConfiguration();
     if (
       !isTrulyFree &&
@@ -141,7 +190,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Automated payment gateway credentials are not yet configured. Please choose Manual Bank Transfer or Discord Ticket Checkout.",
+            "Cổng thanh toán thẻ tự động chưa được cấu hình. Vui lòng chọn Chuyển Khoản Ngân Hàng hoặc Ticket Discord.",
         },
         { status: 400 }
       );
@@ -186,7 +235,6 @@ export async function POST(request: Request) {
                     : paymentCfg.providerName,
               amountCents: totalCents,
               currency: "USD",
-              // Strictly PENDING for paid orders — never auto-confirmed without verified payment!
               status: isTrulyFree ? "PAID" : "PENDING",
               transferReference: parsed.data.transferReference || null,
               verifiedAt: isTrulyFree ? new Date() : null,
@@ -200,13 +248,21 @@ export async function POST(request: Request) {
       });
 
       if (appliedDiscountCode) {
-        await tx.discount.update({
-          where: { code: appliedDiscountCode },
+        const redeemed = await tx.discount.updateMany({
+          where: {
+            code: appliedDiscountCode,
+            active: true,
+            ...(appliedDiscountMaxUses !== null
+              ? { usedCount: { lt: appliedDiscountMaxUses } }
+              : {}),
+          },
           data: { usedCount: { increment: 1 } },
         });
+        if (redeemed.count === 0) {
+          throw new Error("DISCOUNT_EXHAUSTED");
+        }
       }
 
-      // Free items immediately unlock downloads for signed-in users
       if (isTrulyFree && user) {
         for (const item of normalizedItems) {
           await tx.download.upsert({
@@ -230,7 +286,6 @@ export async function POST(request: Request) {
       return order;
     });
 
-    // Fire asynchronous Discord Webhook notification (best-effort, server-side)
     await notifyDiscordNewOrder({
       orderNumber: createdOrder.orderNumber,
       customerName: createdOrder.customerName,
@@ -245,10 +300,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ order: createdOrder }, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && error.message === "DISCOUNT_EXHAUSTED") {
+      return NextResponse.json(
+        { error: "Mã giảm giá này vừa hết lượt sử dụng." },
+        { status: 409 }
+      );
+    }
     console.error("[POST /api/orders]", error);
-    return NextResponse.json(
-      { error: "Unable to create order right now." },
-      { status: 500 }
-    );
+    return dbErrorResponse(error, "Không thể tạo đơn hàng lúc này.");
   }
 }

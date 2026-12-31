@@ -3,13 +3,14 @@ import bcrypt from "bcryptjs";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { signupSchema } from "@/lib/validation";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { dbErrorResponse, parseJsonBody } from "@/lib/api-utils";
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const rl = checkRateLimit(`signup:${ip}`, 8, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: "Too many signup attempts. Please wait a minute and try again." },
+      { error: "Bạn thao tác đăng ký quá nhiều lần. Vui lòng thử lại sau 1 phút." },
       { status: 429 }
     );
   }
@@ -18,18 +19,25 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "PostgreSQL database is not configured yet. Set DATABASE_URL and run Prisma migrations to enable user registration.",
+          "Cơ sở dữ liệu PostgreSQL chưa được cấu hình. Vui lòng gắn DATABASE_URL trên Vercel để bật đăng ký tài khoản.",
       },
       { status: 503 }
     );
   }
 
   try {
-    const body = await request.json();
-    const parsed = signupSchema.safeParse(body);
+    const raw = await parseJsonBody(request);
+    if (!raw.ok) {
+      return NextResponse.json(
+        { error: "Dữ liệu đăng ký không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    const parsed = signupSchema.safeParse(raw.data);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid input." },
+        { error: parsed.error.issues[0]?.message || "Thông tin đăng ký không hợp lệ." },
         { status: 400 }
       );
     }
@@ -38,7 +46,7 @@ export async function POST(request: Request) {
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json(
-        { error: "An account with this email already exists." },
+        { error: "Địa chỉ email này đã được đăng ký trước đó." },
         { status: 409 }
       );
     }
@@ -63,9 +71,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
     console.error("[POST /api/auth/signup]", error);
-    return NextResponse.json(
-      { error: "Unable to create account right now." },
-      { status: 500 }
-    );
+    return dbErrorResponse(error, "Không thể tạo tài khoản lúc này.");
   }
 }

@@ -8,7 +8,7 @@ import {
   MessageSquare,
   ShieldCheck,
 } from "lucide-react";
-import { prisma, isDatabaseConfigured } from "@/lib/prisma";
+import { prisma, checkDatabaseConnection } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPublicSiteConfig } from "@/lib/data/marketplace";
 import { formatCurrencyExact, formatDate } from "@/lib/utils";
@@ -22,7 +22,8 @@ export default async function OrderConfirmationPage({
   params: Promise<{ orderNumber: string }>;
   searchParams: Promise<{ email?: string }>;
 }) {
-  if (!isDatabaseConfigured()) {
+  const dbReady = await checkDatabaseConnection();
+  if (!dbReady) {
     notFound();
   }
 
@@ -33,10 +34,15 @@ export default async function OrderConfirmationPage({
     getPublicSiteConfig(),
   ]);
 
-  const order = await prisma.order.findUnique({
-    where: { orderNumber },
-    include: { items: true, payment: true },
-  });
+  let order = null;
+  try {
+    order = await prisma.order.findUnique({
+      where: { orderNumber },
+      include: { items: true, payment: true },
+    });
+  } catch {
+    notFound();
+  }
 
   if (!order) notFound();
 
@@ -49,17 +55,17 @@ export default async function OrderConfirmationPage({
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <h1 className="font-display text-2xl font-bold text-white">
-          Sign In Required to View Order
+          Cần Đăng Nhập Để Xem Đơn Hàng
         </h1>
-        <p className="mt-2 text-sm text-[#9295A5]">
-          Order details are protected. Please sign in with the account that
-          placed order <code>{orderNumber}</code>.
+        <p className="mt-2 text-sm text-[#9A96A6]">
+          Thông tin đơn hàng được bảo mật. Vui lòng đăng nhập đúng tài khoản đã
+          đặt đơn <code>{orderNumber}</code>.
         </p>
         <Link
           href={`/auth/signin?callbackUrl=/orders/${encodeURIComponent(orderNumber)}`}
-          className="mt-6 inline-flex rounded-xl bg-[#8B5CF6] px-5 py-3 text-sm font-semibold text-white"
+          className="btn-crimson-glow mt-6 inline-flex rounded-xl px-5 py-3 text-sm font-semibold text-white"
         >
-          Sign In
+          Đăng Nhập
         </Link>
       </div>
     );
@@ -69,7 +75,7 @@ export default async function OrderConfirmationPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="rounded-3xl border border-white/[0.08] bg-[#11131B] p-7 sm:p-10">
+      <div className="rounded-3xl border border-white/[0.08] bg-[#0E0C12] p-7 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
           <div className="flex items-center gap-3">
             {isPaid ? (
@@ -82,8 +88,8 @@ export default async function OrderConfirmationPage({
               </div>
             )}
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#9295A5]">
-                Order Confirmation
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#9A96A6]">
+                Xác Nhận Đơn Hàng
               </p>
               <h1 className="font-display text-2xl font-bold text-white">
                 {order.orderNumber}
@@ -98,36 +104,34 @@ export default async function OrderConfirmationPage({
                 : "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35"
             }`}
           >
-            Payment: {order.payment?.status || "PENDING"}
+            Thanh toán: {isPaid ? "ĐÃ THANH TOÁN" : "CHỜ XÁC NHẬN"}
           </span>
         </div>
 
-        {/* Status Explanation */}
-        <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#08090D] p-5 text-sm">
+        <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#060609] p-5 text-sm">
           {isPaid ? (
             <p className="text-emerald-300">
-              Payment verified! Your digital entitlements are unlocked inside
-              your User Dashboard.
+              Thanh toán đã được xác nhận! Bạn có thể tải sản phẩm ngay trong
+              trang Tài Khoản hoặc nhận bàn giao tại Discord Ticket.
             </p>
           ) : (
             <div className="space-y-2 text-[#D6D8E4]">
               <p className="font-semibold text-white">
-                Next Step: Complete Payment Verification
+                Bước tiếp theo: Hoàn tất thanh toán &amp; xác nhận đơn
               </p>
-              <p className="text-xs leading-relaxed text-[#9295A5]">
-                Your order is currently marked <strong>PENDING</strong> until
-                payment confirmation is verified. Open a Discord Store Ticket
-                with Order ID <code className="text-white">{order.orderNumber}</code>{" "}
-                or complete your bank transfer using that Order ID as the
-                reference memo.
+              <p className="text-xs leading-relaxed text-[#9A96A6]">
+                Đơn hàng đang ở trạng thái <strong>CHỜ XÁC NHẬN</strong>. Hãy mở
+                Ticket Mua Hàng trên Discord và gửi mã đơn{" "}
+                <code className="text-white">{order.orderNumber}</code> hoặc
+                chuyển khoản theo thông tin bên dưới kèm đúng nội dung mã đơn.
               </p>
               {siteConfig.manualBankConfigured && (
-                <div className="mt-3 rounded-xl border border-white/10 bg-[#11131B] p-3 text-xs">
-                  <p>Bank: {siteConfig.manualBankName}</p>
-                  <p>Account Name: {siteConfig.manualBankAccountName}</p>
-                  <p>Account Number: {siteConfig.manualBankAccountNumber}</p>
-                  <p className="mt-1 text-[#C4B5FD]">
-                    Memo: {order.orderNumber}
+                <div className="mt-3 rounded-xl border border-white/10 bg-[#0E0C12] p-3 text-xs">
+                  <p>Ngân hàng: {siteConfig.manualBankName}</p>
+                  <p>Chủ tài khoản: {siteConfig.manualBankAccountName}</p>
+                  <p>Số tài khoản: {siteConfig.manualBankAccountNumber}</p>
+                  <p className="mt-1 text-[#FDA4AF]">
+                    Nội dung chuyển khoản: {order.orderNumber}
                   </p>
                 </div>
               )}
@@ -135,12 +139,11 @@ export default async function OrderConfirmationPage({
           )}
         </div>
 
-        {/* Order Items */}
         <div className="mt-6">
-          <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#9295A5]">
-            Ordered Items
+          <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#9A96A6]">
+            Danh Sách Sản Phẩm
           </h2>
-          <ul className="mt-3 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-[#171923] px-4">
+          <ul className="mt-3 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-[#141118] px-4">
             {order.items.map((item) => (
               <li
                 key={item.id}
@@ -148,7 +151,7 @@ export default async function OrderConfirmationPage({
               >
                 <div>
                   <p className="font-semibold text-white">{item.productName}</p>
-                  <p className="text-xs text-[#9295A5]">Qty {item.quantity}</p>
+                  <p className="text-xs text-[#9A96A6]">SL: {item.quantity}</p>
                 </div>
                 <span className="font-semibold text-white">
                   {formatCurrencyExact(item.unitPriceCents * item.quantity)}
@@ -157,39 +160,38 @@ export default async function OrderConfirmationPage({
             ))}
           </ul>
 
-          <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-[#9295A5]">
-            <span>Placed on {formatDate(order.createdAt)}</span>
+          <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-[#9A96A6]">
+            <span>Ngày đặt: {formatDate(order.createdAt)}</span>
             <span className="text-base font-bold text-white">
-              Total: {formatCurrencyExact(order.totalCents)}
+              Tổng cộng: {formatCurrencyExact(order.totalCents)}
             </span>
           </div>
         </div>
 
-        {/* Actions */}
         <div className="mt-8 flex flex-wrap gap-3">
           <a
             href={siteConfig.discordTicketUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#6366F1] px-5 py-3 text-sm font-semibold text-white hover:bg-[#5558E6]"
+            className="btn-crimson-glow inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white"
           >
             <MessageSquare className="h-4 w-4" />
-            Verify Order in Discord Ticket
+            Xác Nhận Đơn Qua Discord Ticket
             <ArrowUpRight className="h-4 w-4" />
           </a>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#171923] px-5 py-3 text-sm font-semibold text-white hover:border-[#8B5CF6]"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#141118] px-5 py-3 text-sm font-semibold text-white hover:border-[#E11D48]"
           >
-            <LayoutDashboard className="h-4 w-4 text-[#8B5CF6]" />
-            Go to Dashboard
+            <LayoutDashboard className="h-4 w-4 text-[#E11D48]" />
+            Về Trang Tài Khoản
           </Link>
         </div>
 
-        <p className="mt-6 flex items-center gap-2 text-[11px] text-[#9295A5]">
-          <ShieldCheck className="h-4 w-4 text-[#8B5CF6]" />
-          All payment states are verified strictly server-side by ANGELOFKBM
-          STORE.
+        <p className="mt-6 flex items-center gap-2 text-[11px] text-[#9A96A6]">
+          <ShieldCheck className="h-4 w-4 text-[#E11D48]" />
+          Mọi giao dịch đều được xác minh tự động phía máy chủ bởi ANGELOFBKM
+          STUDIO.
         </p>
       </div>
     </div>

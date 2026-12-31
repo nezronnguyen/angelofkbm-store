@@ -10,7 +10,7 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding ANGELOFKBM STORE PostgreSQL database...");
+  console.log("Seeding ANGELOFBKM STORE PostgreSQL database...");
 
   // 1. SiteConfig
   await prisma.siteConfig.upsert({
@@ -18,22 +18,22 @@ async function main() {
     update: {},
     create: {
       id: "default",
-      siteName: "ANGELOFKBM STORE",
-      slogan: "YOUR WORLD. YOUR GAME. YOUR EXPERIENCE.",
+      siteName: "ANGELOFBKM STUDIO",
+      slogan: "DREAM • CREATE • GROW",
       announcementText:
-        "Launch Season: Use code ANGEL15 for 15% off eligible orders over $15.",
+        "Chào mừng đến với ANGELOFBKM STUDIO — Dùng mã ANGEL15 giảm 15% cho đơn từ $15 • Hỗ trợ 24/24 qua Discord Ticket!",
       announcementActive: true,
       discordInviteUrl:
-        process.env.NEXT_PUBLIC_DISCORD_INVITE || "https://discord.gg/angelofkbm",
+        process.env.NEXT_PUBLIC_DISCORD_INVITE || "https://discord.gg/angelofbkm",
       discordTicketUrl:
         process.env.NEXT_PUBLIC_DISCORD_TICKET_URL ||
-        "https://discord.gg/angelofkbm",
+        "https://discord.gg/angelofbkm",
       discordWebhookEnabled: Boolean(process.env.DISCORD_WEBHOOK_URL),
       manualBankName: process.env.MANUAL_BANK_NAME || null,
       manualBankAccountName: process.env.MANUAL_BANK_ACCOUNT_NAME || null,
       manualBankAccountNumber: process.env.MANUAL_BANK_ACCOUNT_NUMBER || null,
       manualBankInstructions:
-        "Include your exact Order ID (e.g. AKBM-YYYYMMDD-XXXXXX) in the bank transfer note, then submit your transfer reference or open a Discord verification ticket.",
+        "Vui lòng ghi chính xác Mã Đơn Hàng (VD: AOBKM-YYYYMMDD-XXXXXX) trong nội dung chuyển khoản, sau đó mở Ticket Discord để được xác nhận ngay.",
     },
   });
 
@@ -180,7 +180,7 @@ async function main() {
   // 6. Optional initial Admin User (only if ADMIN_SEED_PASSWORD is set)
   const adminEmail =
     process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase() ||
-    "admin@angelofkbm.store";
+    "admin@angelofbkm.store";
   const adminPassword = process.env.ADMIN_SEED_PASSWORD?.trim();
 
   if (adminPassword && adminPassword.length >= 10) {
@@ -190,7 +190,7 @@ async function main() {
       update: { role: "ADMIN" },
       create: {
         email: adminEmail,
-        name: "ANGELOFKBM Admin",
+        name: "ANGELOFBKM Admin",
         passwordHash: hash,
         role: "ADMIN",
       },

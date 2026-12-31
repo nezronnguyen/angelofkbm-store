@@ -5,12 +5,12 @@ import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 
 const SERVICE_OPTIONS = [
-  "FiveM Server Development",
-  "FiveM Custom Scripts",
-  "Minecraft Server Setup",
-  "Minecraft Mod Development",
-  "Roblox Gaming Services",
-  "Custom Development",
+  "Thiết Kế Server FiveM",
+  "Code Script & Launcher FiveM",
+  "UI Launcher & Đồ Họa",
+  "Minecraft Modpack & Server",
+  "Code Discord Bot",
+  "Dịch Vụ Cày Thuê & Khác",
 ];
 
 export function ServiceRequestForm() {
@@ -36,22 +36,22 @@ export function ServiceRequestForm() {
         body: JSON.stringify({
           email,
           discordUsername,
-          category: `Service Inquiry: ${category}`,
-          subject: subject || `${category} Project Brief`,
+          category: `Yêu cầu dịch vụ: ${category}`,
+          subject: subject || `Báo giá: ${category}`,
           priority: "MEDIUM",
           message,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not submit your inquiry.");
+        setError(data.error || "Không thể gửi yêu cầu lúc này.");
       } else {
         setTicketNumber(data.ticket.ticketNumber);
         setSubject("");
         setMessage("");
       }
     } catch {
-      setError("Network error while submitting inquiry.");
+      setError("Lỗi mạng khi gửi yêu cầu báo giá.");
     } finally {
       setSubmitting(false);
     }
@@ -62,27 +62,27 @@ export function ServiceRequestForm() {
       <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.07] p-6 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
         <h3 className="mt-3 font-display text-lg font-bold text-white">
-          Commission Inquiry Logged ({ticketNumber})
+          Đã Ghi Nhận Yêu Cầu ({ticketNumber})
         </h3>
-        <p className="mt-1.5 text-xs text-[#D6D8E4]">
-          Our engineering lead has received your brief and will follow up via
-          email or Discord.
+        <p className="mt-1.5 text-xs text-[#E5E0EC]">
+          Đội ngũ kỹ thuật ANGELOFBKM STUDIO đã nhận yêu cầu và sẽ phản hồi qua
+          email hoặc Discord sớm nhất.
         </p>
         <div className="mt-4 flex justify-center gap-3">
           <button
             type="button"
             onClick={() => setTicketNumber(null)}
-            className="rounded-xl border border-white/10 bg-[#171923] px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-xl border border-white/10 bg-[#141118] px-4 py-2 text-xs font-semibold text-white"
           >
-            Submit Another Brief
+            Gửi Yêu Cầu Khác
           </button>
           <a
             href={siteConfig.discordTicketUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl bg-[#6366F1] px-4 py-2 text-xs font-semibold text-white"
+            className="btn-crimson-glow rounded-xl px-4 py-2 text-xs font-bold text-white"
           >
-            Continue in Discord
+            Trao Đổi Trên Discord
           </a>
         </div>
       </div>
@@ -93,41 +93,41 @@ export function ServiceRequestForm() {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="text-xs font-semibold text-[#D6D8E4]">
-            Email Address *
+          <label className="text-xs font-semibold text-[#E5E0EC]">
+            Địa chỉ Email *
           </label>
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@domain.com"
-            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#08090D] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+            placeholder="ban@domain.com"
+            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
           />
         </div>
         <div>
-          <label className="text-xs font-semibold text-[#D6D8E4]">
-            Discord Username
+          <label className="text-xs font-semibold text-[#E5E0EC]">
+            Tên Discord
           </label>
           <input
             type="text"
             value={discordUsername}
             onChange={(e) => setDiscordUsername(e.target.value)}
-            placeholder="e.g. player_dev"
-            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#08090D] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+            placeholder="vd: angel_dev"
+            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
           />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="text-xs font-semibold text-[#D6D8E4]">
-            Service Type *
+          <label className="text-xs font-semibold text-[#E5E0EC]">
+            Loại dịch vụ *
           </label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#08090D] px-3.5 text-sm text-white focus:border-[#8B5CF6] focus:outline-none"
+            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white focus:border-[#E11D48] focus:outline-none"
           >
             {SERVICE_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
@@ -137,31 +137,31 @@ export function ServiceRequestForm() {
           </select>
         </div>
         <div>
-          <label className="text-xs font-semibold text-[#D6D8E4]">
-            Project Title *
+          <label className="text-xs font-semibold text-[#E5E0EC]">
+            Tiêu đề dự án *
           </label>
           <input
             type="text"
             required
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="e.g. Custom QBOX Heist + NUI"
-            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#08090D] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+            placeholder="vd: Làm Launcher FiveM + UI riêng"
+            className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
           />
         </div>
       </div>
 
       <div>
-        <label className="text-xs font-semibold text-[#D6D8E4]">
-          Requirements, Framework &amp; Target Timeline *
+        <label className="text-xs font-semibold text-[#E5E0EC]">
+          Mô tả chi tiết yêu cầu, Framework &amp; Ngân sách dự kiến *
         </label>
         <textarea
           required
           rows={4}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Describe your server framework (QBOX/ESX/Paper/Fabric), core features, references, and budget range..."
-          className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#08090D] p-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#8B5CF6] focus:outline-none"
+          placeholder="Mô tả tính năng bạn cần, framework (QBOX/ESX/Paper/Fabric/Discord), thời gian hoàn thành..."
+          className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#060609] p-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
         />
       </div>
 
@@ -174,7 +174,7 @@ export function ServiceRequestForm() {
             rel="noopener noreferrer"
             className="font-semibold underline"
           >
-            Open a Discord Commission Ticket directly →
+            Mở Ticket trực tiếp trên Discord →
           </a>
         </div>
       )}
@@ -182,14 +182,14 @@ export function ServiceRequestForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED] disabled:opacity-60"
+        className="btn-crimson-glow inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white disabled:opacity-60"
       >
         {submitting ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
           <Send className="h-4 w-4" />
         )}
-        Request Custom Quote
+        Gửi Yêu Cầu Báo Giá
       </button>
     </form>
   );

@@ -3,9 +3,9 @@ import { getCategories, getProducts } from "@/lib/data/marketplace";
 import { MarketplaceExplorer } from "@/components/marketplace/MarketplaceExplorer";
 
 export const metadata: Metadata = {
-  title: "Minecraft Marketplace — Mods, Modpacks, Plugins, Shaders & Server Setups",
+  title: "Gian Hàng Minecraft — Modpack, Plugin, Shaders & Setup Server",
   description:
-    "Shop high-TPS Minecraft mods, RPG modpacks, Paper & Spigot plugins, dark UI resource packs, shaders, lobby maps, and turnkey server setups for Forge, Fabric, NeoForge, Paper, and Spigot.",
+    "Kho Minecraft Modpack, Plugin Paper/Spigot, Shaders, Resource Pack và gói cài đặt Server chuyên nghiệp cho Forge, Fabric, NeoForge, Paper.",
 };
 
 export default async function MinecraftPage({
@@ -21,13 +21,13 @@ export default async function MinecraftPage({
 
   return (
     <MarketplaceExplorer
-      badgeText="Minecraft Mods & Services"
-      title="Minecraft Marketplace"
-      subtitle="Curated modpacks, Java 21 mods, async Paper/Spigot plugins, resource packs, shaders, hub maps, and turnkey SMP network setups."
+      badgeText="Minecraft Modpack & Dịch Vụ"
+      title="Gian Hàng Minecraft"
+      subtitle="Modpack RPG tối ưu FPS, Mods Java 21, Plugins Paper/Spigot, Shaders, Map Sảnh và gói Setup Server SMP hoàn chỉnh."
       products={products}
       categories={categories}
       frameworkOptions={["Forge", "Fabric", "NeoForge", "Paper", "Spigot"]}
-      frameworkLabel="Loader / Server Compatibility"
+      frameworkLabel="Loader / Phiên bản Server"
       initialCategory={params.category || "all"}
       initialSearch={params.search || ""}
     />

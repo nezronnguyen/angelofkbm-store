@@ -1,29 +1,31 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg-primary: #08090d;
-  --color-bg-secondary: #11131b;
-  --color-bg-card: #171923;
-  --color-bg-elevated: #1e2130;
-  --color-accent-primary: #8b5cf6;
-  --color-accent-secondary: #6366f1;
-  --color-text-main: #ffffff;
-  --color-text-muted: #9295a5;
+  --color-bg-primary: #060609;
+  --color-bg-secondary: #0e0c12;
+  --color-bg-card: #141118;
+  --color-bg-elevated: #1c1722;
+  --color-accent-primary: #e11d48;
+  --color-accent-secondary: #dc2626;
+  --color-accent-bright: #ff1e42;
+  --color-text-main: #f8fafc;
+  --color-text-muted: #9a96a6;
   --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-border-accent: rgba(139, 92, 246, 0.45);
+  --color-border-accent: rgba(225, 29, 72, 0.48);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
   color-scheme: dark;
-  --bg-primary: #08090d;
-  --bg-secondary: #11131b;
-  --bg-card: #171923;
-  --accent-primary: #8b5cf6;
-  --accent-secondary: #6366f1;
-  --text-main: #ffffff;
-  --text-muted: #9295a5;
+  --bg-primary: #060609;
+  --bg-secondary: #0e0c12;
+  --bg-card: #141118;
+  --accent-primary: #e11d48;
+  --accent-secondary: #dc2626;
+  --accent-bright: #ff1e42;
+  --text-main: #f8fafc;
+  --text-muted: #9a96a6;
 }
 
 * {
@@ -32,13 +34,16 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #08090d;
-  color: #ffffff;
+  background-color: #060609;
+  color: #f8fafc;
 }
 
 body {
-  background-color: #08090d;
-  color: #ffffff;
+  background-color: #060609;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -12%, rgba(225, 29, 72, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 95% 20%, rgba(185, 28, 28, 0.08), transparent 60%);
+  color: #f8fafc;
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -49,46 +54,173 @@ body {
   font-family: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Subtle FiveVault-inspired obsidian grid & glass surface helpers */
+/* ================= ANGELOFBKM STUDIO GLASS & CARDS ================= */
 .vault-glass {
-  background: rgba(17, 19, 27, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(12, 10, 16, 0.8);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .vault-card {
-  background-color: #171923;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  background: linear-gradient(180deg, rgba(24, 19, 29, 0.96) 0%, rgba(18, 15, 22, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  transition:
+    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vault-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 30, 66, 0), transparent);
+  transition: background 0.3s ease;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .vault-card:hover {
-  border-color: rgba(139, 92, 246, 0.42);
-  box-shadow: 0 12px 32px -12px rgba(139, 92, 246, 0.22);
+  border-color: rgba(225, 29, 72, 0.5);
+  transform: translateY(-3px);
+  box-shadow:
+    0 18px 40px -16px rgba(225, 29, 72, 0.34),
+    0 0 0 1px rgba(225, 29, 72, 0.14);
+}
+
+.vault-card:hover::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 30, 66, 0.9), transparent);
 }
 
 .vault-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 42px 42px;
 }
 
-/* Custom sleek scrollbar */
+/* ================= METALLIC CHROME & CRIMSON TYPOGRAPHY ================= */
+.text-chrome {
+  background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 55%, #9ca3af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-crimson-gradient {
+  background: linear-gradient(110deg, #ff1e42 0%, #f43f5e 48%, #fda4af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(225, 29, 72, 0.35));
+}
+
+/* ================= GLOSSY CRIMSON SHIMMER CTA BUTTON ================= */
+.btn-crimson-glow {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e11d48 0%, #dc2626 55%, #be123c 100%);
+  box-shadow:
+    0 0 26px rgba(225, 29, 72, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.btn-crimson-glow::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-crimson-glow:hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 0 36px rgba(255, 30, 66, 0.58),
+    0 12px 26px -10px rgba(225, 29, 72, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-crimson-glow:hover::after {
+  left: 145%;
+}
+
+/* ================= AMBIENT CRIMSON AURORA MOTION ================= */
+@keyframes crimsonBreath {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(18px, -14px, 0) scale(1.07);
+  }
+}
+
+@keyframes pulseRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 30, 66, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 30, 66, 0);
+  }
+}
+
+.crimson-orb-float {
+  animation: crimsonBreath 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.crimson-orb-float-delayed {
+  animation: crimsonBreath 11s ease-in-out 2.5s infinite reverse;
+  will-change: transform, opacity;
+}
+
+.crimson-live-dot {
+  animation: pulseRing 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crimson-orb-float,
+  .crimson-orb-float-delayed,
+  .crimson-live-dot {
+    animation: none;
+  }
+  .vault-card:hover,
+  .btn-crimson-glow:hover {
+    transform: none;
+  }
+}
+
+/* ================= SLEEK CRIMSON SCROLLBAR ================= */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #08090d;
+  background: #060609;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232638;
+  background: #271b24;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8b5cf6;
+  background: #e11d48;
 }

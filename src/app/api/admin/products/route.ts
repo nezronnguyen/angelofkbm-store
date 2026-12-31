@@ -3,49 +3,61 @@ import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { requireAdminUser } from "@/lib/auth";
 import { adminProductSchema } from "@/lib/validation";
 import { slugify } from "@/lib/utils";
+import { publishProductToDiscordBot } from "@/lib/discord/client";
+import { dbErrorResponse, parseJsonBody } from "@/lib/api-utils";
 
 export async function GET() {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
     return NextResponse.json(
-      { error: authResult.status === 401 ? "Unauthorized" : "Forbidden" },
+      { error: authResult.status === 401 ? "Vui lòng đăng nhập." : "Không có quyền quản trị." },
       { status: authResult.status }
     );
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
-  const products = await prisma.product.findMany({
-    include: { category: { select: { id: true, name: true, slug: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  try {
+    const products = await prisma.product.findMany({
+      include: { category: { select: { id: true, name: true, slug: true } } },
+      orderBy: { createdAt: "desc" },
+    });
 
-  return NextResponse.json({ products });
+    return NextResponse.json({ products });
+  } catch (error) {
+    console.error("[GET /api/admin/products]", error);
+    return dbErrorResponse(error, "Không thể tải danh sách sản phẩm.");
+  }
 }
 
 export async function POST(request: Request) {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
     return NextResponse.json(
-      { error: authResult.status === 401 ? "Unauthorized" : "Forbidden" },
+      { error: authResult.status === 401 ? "Vui lòng đăng nhập." : "Không có quyền quản trị." },
       { status: authResult.status }
     );
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
-  const parsed = adminProductSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) {
+    return NextResponse.json({ error: "Dữ liệu sản phẩm không hợp lệ." }, { status: 400 });
+  }
+
+  const parsed = adminProductSchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message || "Invalid product fields." },
+      { error: parsed.error.issues[0]?.message || "Thông tin sản phẩm chưa hợp lệ." },
       { status: 400 }
     );
   }
 
   const d = parsed.data;
-  const slug = d.slug ? slugify(d.slug) : slugify(d.name);
+  const slug = (d.slug ? slugify(d.slug) : slugify(d.name)) || `sp-${Date.now()}`;
   const priceCents = d.isFree ? 0 : d.priceCents;
   const compareAtCents =
     d.compareAtCents && d.compareAtCents > priceCents ? d.compareAtCents : null;
@@ -90,12 +102,23 @@ export async function POST(request: Request) {
       },
       include: { category: { select: { name: true, slug: true } } },
     });
+
+    if (product.status === "PUBLISHED") {
+      await publishProductToDiscordBot({
+        name: product.name,
+        slug: product.slug,
+        categorySlug: product.category.slug,
+        marketplace: product.marketplace,
+        description: product.shortDescription || product.description,
+        priceCents: product.priceCents,
+        isFree: product.isFree,
+        thumbnailUrl: product.thumbnailUrl,
+      });
+    }
+
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     console.error("[POST /api/admin/products]", error);
-    return NextResponse.json(
-      { error: "Could not create product (slug may already exist)." },
-      { status: 400 }
-    );
+    return dbErrorResponse(error, "Không thể tạo sản phẩm (tên hoặc đường dẫn slug có thể đã tồn tại).");
   }
 }

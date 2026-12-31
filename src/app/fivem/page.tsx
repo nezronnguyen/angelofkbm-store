@@ -3,9 +3,9 @@ import { getCategories, getProducts } from "@/lib/data/marketplace";
 import { MarketplaceExplorer } from "@/components/marketplace/MarketplaceExplorer";
 
 export const metadata: Metadata = {
-  title: "FiveM Marketplace — Scripts, MLOs, Vehicles, EUP & Anticheat",
+  title: "Gian Hàng FiveM — Launcher, Scripts, Maps/MLO, UI & Anticheat",
   description:
-    "Browse optimized FiveM scripts, MLO interiors, custom vehicles, EUP clothing, desktop launchers, anticheat cores, and turnkey server bases for ESX, QBCore, QBOX, OX, and Standalone.",
+    "Kho tài nguyên FiveM tối ưu hiệu năng: Scripts, Maps/MLO, Launcher, UI Launcher, Xe, EUP & hệ thống Anticheat cho ESX, QBCore, QBOX, OX.",
 };
 
 export default async function FiveMPage({
@@ -21,13 +21,13 @@ export default async function FiveMPage({
 
   return (
     <MarketplaceExplorer
-      badgeText="FiveM Development & Resources"
-      title="FiveM Marketplace"
-      subtitle="Low-resmon scripts, portal-baked MLOs, lore-friendly vehicles, tactical EUP, branded launchers, anticheat cores, and turnkey server files."
+      badgeText="Tài Nguyên FiveM"
+      title="Gian Hàng FiveM"
+      subtitle="Launcher FiveM chính chủ, UI Launcher, Scripts tối ưu resmon 0.01ms, Maps/MLO, Xe, EUP và Anticheat cho ESX / QBCore / QBOX / OX."
       products={products}
       categories={categories}
       frameworkOptions={["ESX", "QBCore", "QBOX", "OX", "Standalone"]}
-      frameworkLabel="Framework Support"
+      frameworkLabel="Hỗ trợ Framework"
       initialCategory={params.category || "all"}
       initialSearch={params.search || ""}
     />

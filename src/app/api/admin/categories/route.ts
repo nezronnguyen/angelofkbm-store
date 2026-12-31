@@ -3,9 +3,10 @@ import { z } from "zod";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { requireAdminUser } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
+import { dbErrorResponse, parseJsonBody } from "@/lib/api-utils";
 
 const categorySchema = z.object({
-  name: z.string().trim().min(2).max(60),
+  name: z.string().trim().min(2, "Tên danh mục quá ngắn").max(60),
   marketplace: z.enum([
     "FIVEM",
     "MINECRAFT",
@@ -22,70 +23,85 @@ const categorySchema = z.object({
 export async function GET() {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
-    return NextResponse.json({ error: "Forbidden" }, { status: authResult.status });
+    return NextResponse.json({ error: "Không có quyền quản trị." }, { status: authResult.status });
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
-  const categories = await prisma.category.findMany({
-    include: { _count: { select: { products: true } } },
-    orderBy: [{ marketplace: "asc" }, { sortOrder: "asc" }],
-  });
-  return NextResponse.json({ categories });
+  try {
+    const categories = await prisma.category.findMany({
+      include: { _count: { select: { products: true } } },
+      orderBy: [{ marketplace: "asc" }, { sortOrder: "asc" }],
+    });
+    return NextResponse.json({ categories });
+  } catch (error) {
+    return dbErrorResponse(error, "Không thể tải danh sách danh mục.");
+  }
 }
 
 export async function POST(request: Request) {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
-    return NextResponse.json({ error: "Forbidden" }, { status: authResult.status });
+    return NextResponse.json({ error: "Không có quyền quản trị." }, { status: authResult.status });
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
-  const parsed = categorySchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) {
+    return NextResponse.json({ error: "Dữ liệu danh mục không hợp lệ." }, { status: 400 });
+  }
+
+  const parsed = categorySchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message || "Invalid category." },
+      { error: parsed.error.issues[0]?.message || "Thông tin danh mục chưa hợp lệ." },
       { status: 400 }
     );
   }
 
-  const slug = slugify(`${parsed.data.marketplace}-${parsed.data.name}`);
-  const category = await prisma.category.create({
-    data: {
-      name: parsed.data.name,
-      slug,
-      marketplace: parsed.data.marketplace,
-      description: parsed.data.description || null,
-      icon: parsed.data.icon || "Folder",
-      sortOrder: parsed.data.sortOrder,
-    },
-  });
+  try {
+    const slug =
+      slugify(`${parsed.data.marketplace}-${parsed.data.name}`) ||
+      `cat-${Date.now()}`;
+    const category = await prisma.category.create({
+      data: {
+        name: parsed.data.name,
+        slug,
+        marketplace: parsed.data.marketplace,
+        description: parsed.data.description || null,
+        icon: parsed.data.icon || "Folder",
+        sortOrder: parsed.data.sortOrder,
+      },
+    });
 
-  return NextResponse.json({ category }, { status: 201 });
+    return NextResponse.json({ category }, { status: 201 });
+  } catch (error) {
+    return dbErrorResponse(error, "Không thể tạo danh mục (tên hoặc slug đã tồn tại).");
+  }
 }
 
 export async function DELETE(request: Request) {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
-    return NextResponse.json({ error: "Forbidden" }, { status: authResult.status });
+    return NextResponse.json({ error: "Không có quyền quản trị." }, { status: authResult.status });
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "Missing id." }, { status: 400 });
+  if (!id) return NextResponse.json({ error: "Thiếu mã danh mục." }, { status: 400 });
 
   try {
     await prisma.category.delete({ where: { id } });
     return NextResponse.json({ deleted: true });
   } catch {
     return NextResponse.json(
-      { error: "Cannot delete a category that still has products assigned." },
+      { error: "Không thể xóa danh mục đang có sản phẩm bên trong." },
       { status: 409 }
     );
   }

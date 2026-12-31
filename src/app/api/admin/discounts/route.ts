@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { requireAdminUser } from "@/lib/auth";
 import { adminDiscountSchema } from "@/lib/validation";
+import { dbErrorResponse, parseJsonBody } from "@/lib/api-utils";
 
 const toggleSchema = z.object({
   id: z.string().min(1),
@@ -12,31 +13,40 @@ const toggleSchema = z.object({
 export async function GET() {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
-    return NextResponse.json({ error: "Forbidden" }, { status: authResult.status });
+    return NextResponse.json({ error: "Không có quyền quản trị." }, { status: authResult.status });
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
-  const discounts = await prisma.discount.findMany({
-    orderBy: { createdAt: "desc" },
-  });
-  return NextResponse.json({ discounts });
+  try {
+    const discounts = await prisma.discount.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ discounts });
+  } catch (error) {
+    return dbErrorResponse(error, "Không thể tải danh sách mã giảm giá.");
+  }
 }
 
 export async function POST(request: Request) {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
-    return NextResponse.json({ error: "Forbidden" }, { status: authResult.status });
+    return NextResponse.json({ error: "Không có quyền quản trị." }, { status: authResult.status });
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
-  const parsed = adminDiscountSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) {
+    return NextResponse.json({ error: "Dữ liệu không hợp lệ." }, { status: 400 });
+  }
+
+  const parsed = adminDiscountSchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message || "Invalid discount." },
+      { error: parsed.error.issues[0]?.message || "Thông tin mã giảm giá không hợp lệ." },
       { status: 400 }
     );
   }
@@ -54,48 +64,58 @@ export async function POST(request: Request) {
       },
     });
     return NextResponse.json({ discount }, { status: 201 });
-  } catch {
-    return NextResponse.json(
-      { error: "Discount code already exists." },
-      { status: 409 }
-    );
+  } catch (error) {
+    return dbErrorResponse(error, "Mã giảm giá này đã tồn tại.");
   }
 }
 
 export async function PATCH(request: Request) {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
-    return NextResponse.json({ error: "Forbidden" }, { status: authResult.status });
+    return NextResponse.json({ error: "Không có quyền quản trị." }, { status: authResult.status });
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
-  const parsed = toggleSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) {
+    return NextResponse.json({ error: "Dữ liệu không hợp lệ." }, { status: 400 });
+  }
+
+  const parsed = toggleSchema.safeParse(raw.data);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json({ error: "Yêu cầu không hợp lệ." }, { status: 400 });
   }
 
-  const discount = await prisma.discount.update({
-    where: { id: parsed.data.id },
-    data: { active: parsed.data.active },
-  });
-  return NextResponse.json({ discount });
+  try {
+    const discount = await prisma.discount.update({
+      where: { id: parsed.data.id },
+      data: { active: parsed.data.active },
+    });
+    return NextResponse.json({ discount });
+  } catch (error) {
+    return dbErrorResponse(error, "Không thể cập nhật mã giảm giá.");
+  }
 }
 
 export async function DELETE(request: Request) {
   const authResult = await requireAdminUser();
   if (!authResult.ok) {
-    return NextResponse.json({ error: "Forbidden" }, { status: authResult.status });
+    return NextResponse.json({ error: "Không có quyền quản trị." }, { status: authResult.status });
   }
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Database not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
   }
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "Missing id." }, { status: 400 });
+  if (!id) return NextResponse.json({ error: "Thiếu mã giảm giá." }, { status: 400 });
 
-  await prisma.discount.delete({ where: { id } });
-  return NextResponse.json({ deleted: true });
+  try {
+    await prisma.discount.delete({ where: { id } });
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    return dbErrorResponse(error, "Không thể xóa mã giảm giá.");
+  }
 }

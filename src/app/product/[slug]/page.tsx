@@ -15,7 +15,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) {
-    return { title: "Product Not Found" };
+    return { title: "Không Tìm Thấy Sản Phẩm" };
   }
 
   return {
@@ -23,7 +23,7 @@ export async function generateMetadata({
     description: product.shortDescription,
     alternates: { canonical: `/product/${product.slug}` },
     openGraph: {
-      title: `${product.name} — ANGELOFKBM STORE`,
+      title: `${product.name} — ANGELOFBKM STUDIO`,
       description: product.shortDescription,
       images: [{ url: product.thumbnailUrl, width: 1200, height: 675 }],
     },

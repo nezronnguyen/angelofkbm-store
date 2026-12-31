@@ -3,45 +3,47 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock, ShieldAlert } from "lucide-react";
 import { requireAdminUser } from "@/lib/auth";
-import { isDatabaseConfigured } from "@/lib/prisma";
+import { checkDatabaseConnection } from "@/lib/prisma";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin Panel",
+  title: "Quản Trị Hệ Thống",
   robots: { index: false, follow: false },
 };
 
 export default async function AdminPage() {
-  // Strictly server-side RBAC check — never trusts client state
-  if (!isDatabaseConfigured()) {
+  const dbReady = await checkDatabaseConnection();
+
+  if (!dbReady) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#8B5CF6]/15 text-[#C4B5FD] ring-1 ring-[#8B5CF6]/40">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E11D48]/15 text-[#FDA4AF] ring-1 ring-[#E11D48]/40">
           <Lock className="h-7 w-7" />
         </div>
         <h1 className="mt-5 font-display text-2xl font-bold text-white">
-          Admin Console Protected (Database Required)
+          Trang Quản Trị Yêu Cầu Kết Nối PostgreSQL
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#9295A5]">
-          Admin routes enforce strict server-side PostgreSQL RBAC authorization.
-          Configure <code>DATABASE_URL</code>, run{" "}
-          <code>prisma migrate deploy</code>, seed an admin user via{" "}
-          <code>ADMIN_SEED_PASSWORD</code>, and sign in to access the console.
+        <p className="mt-2 text-sm leading-relaxed text-[#9A96A6]">
+          Trang Quản Trị sử dụng phân quyền bảo mật trực tiếp từ PostgreSQL.
+          Vui lòng gắn cơ sở dữ liệu <strong>Neon / Vercel Postgres</strong>{" "}
+          (biến <code>DATABASE_URL</code> thật trên Vercel), sau đó chạy{" "}
+          <code>npx prisma db push</code> và <code>npm run db:seed</code> để
+          kích hoạt tài khoản Admin.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link
             href="/auth/signin?callbackUrl=/admin"
-            className="rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-sm font-semibold text-white"
+            className="btn-crimson-glow rounded-xl px-5 py-2.5 text-sm font-semibold text-white"
           >
-            Sign In
+            Đăng Nhập
           </Link>
           <Link
             href="/"
-            className="rounded-xl border border-white/10 bg-[#171923] px-5 py-2.5 text-sm font-semibold text-white"
+            className="rounded-xl border border-white/10 bg-[#141118] px-5 py-2.5 text-sm font-semibold text-white hover:border-[#E11D48]/50"
           >
-            Back to Storefront
+            Về Trang Chủ
           </Link>
         </div>
       </div>
@@ -61,17 +63,17 @@ export default async function AdminPage() {
           <ShieldAlert className="h-7 w-7" />
         </div>
         <h1 className="mt-5 font-display text-2xl font-bold text-white">
-          403 — Administrator Access Required
+          403 — Chỉ Dành Cho Quản Trị Viên
         </h1>
-        <p className="mt-2 text-sm text-[#9295A5]">
-          Your signed-in account does not hold the <code>ADMIN</code> role in
-          PostgreSQL.
+        <p className="mt-2 text-sm text-[#9A96A6]">
+          Tài khoản bạn đang đăng nhập hiện không có quyền{" "}
+          <code>ADMIN</code> trong hệ thống.
         </p>
         <Link
           href="/dashboard"
-          className="mt-6 inline-flex rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-sm font-semibold text-white"
+          className="btn-crimson-glow mt-6 inline-flex rounded-xl px-5 py-2.5 text-sm font-semibold text-white"
         >
-          Go to User Dashboard
+          Về Trang Tài Khoản
         </Link>
       </div>
     );
