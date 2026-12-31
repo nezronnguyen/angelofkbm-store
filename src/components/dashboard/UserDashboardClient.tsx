@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { ProductCard } from "@/components/marketplace/ProductCard";
-import { cn, formatCurrencyExact, formatDate } from "@/lib/utils";
+import { formatDateLocalized } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { ProductDTO } from "@/types/marketplace";
 
 interface DashboardOrder {
@@ -152,7 +153,8 @@ export function UserDashboardClient({
   allProducts,
   initialTab = "overview",
 }: UserDashboardClientProps) {
-  const { wishlistIds, siteConfig, notify } = useStore();
+  const { wishlistIds, siteConfig, notify, locale, formatMoney, t } =
+    useStore();
   const [activeTab, setActiveTab] = useState(
     TABS.some((t) => t.id === initialTab) ? initialTab : "overview"
   );
@@ -323,22 +325,33 @@ export function UserDashboardClient({
 
       {/* Thanh Tabs */}
       <div className="mt-6 flex flex-wrap gap-2 border-b border-white/[0.08] pb-4">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition",
-              activeTab === tab.id
-                ? "bg-[#E11D48] text-white"
-                : "bg-[#0E0C12] text-[#9295A5] hover:text-white"
-            )}
-          >
-            <tab.icon className="h-3.5 w-3.5" />
-            {tab.label}
-          </button>
-        ))}
+        {TABS.map((tab) => {
+          const enLabel: Record<string, string> = {
+            overview: "Overview",
+            orders: "Orders",
+            downloads: "Downloads",
+            wishlist: "Wishlist",
+            discord: "Discord",
+            tickets: "Tickets",
+            settings: "Settings",
+          };
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition",
+                activeTab === tab.id
+                  ? "bg-[#E11D48] text-white"
+                  : "bg-[#0E0C12] text-[#9295A5] hover:text-white"
+              )}
+            >
+              <tab.icon className="h-3.5 w-3.5" />
+              {t(tab.label, enLabel[tab.id] || tab.label)}
+            </button>
+          );
+        })}
       </div>
 
       {/* Nội dung từng Tab */}
@@ -403,7 +416,7 @@ export function UserDashboardClient({
                           {order.orderNumber}
                         </Link>
                         <p className="text-xs text-[#9295A5]">
-                          {formatDate(order.createdAt)} •{" "}
+                          {formatDateLocalized(order.createdAt, locale)} •{" "}
                           {translatePaymentMethod(order.paymentMethod)}
                         </p>
                       </div>
@@ -424,7 +437,7 @@ export function UserDashboardClient({
                           {translateStatus(order.payment?.status || order.status)}
                         </span>
                         <span className="font-display text-base font-bold text-white">
-                          {formatCurrencyExact(order.totalCents)}
+                          {formatMoney(order.totalCents, { exact: true })}
                         </span>
                       </div>
                     </div>

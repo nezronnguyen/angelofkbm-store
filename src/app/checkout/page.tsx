@@ -15,14 +15,27 @@ import {
   Ticket,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
-import { cn, formatCurrencyExact, formatPrice } from "@/lib/utils";
+import { formatMoney as formatMoneyStatic } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
-type MethodOption = "MANUAL_BANK_TRANSFER" | "DISCORD_TICKET" | "PAYMENT_GATEWAY";
+type MethodOption =
+  | "MANUAL_BANK_TRANSFER"
+  | "DISCORD_TICKET"
+  | "PAYMENT_GATEWAY";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const { cart, cartSubtotalCents, clearCart, siteConfig } = useStore();
+  const {
+    cart,
+    cartSubtotalCents,
+    clearCart,
+    siteConfig,
+    locale,
+    currency,
+    formatMoney,
+    t,
+  } = useStore();
 
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -33,10 +46,8 @@ export default function CheckoutPage() {
     "MANUAL_BANK_TRANSFER"
   );
 
-  // Chỉ tự điền 1 lần khi tải session để người dùng có thể xóa/sửa thoải mái
   const prefilledRef = useRef(false);
 
-  // Trạng thái mã giảm giá
   const [promoInput, setPromoInput] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<{
     code: string;
@@ -52,8 +63,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (session?.user && !prefilledRef.current) {
       prefilledRef.current = true;
-      if (session.user.name) setCustomerName((prev) => prev || session.user.name || "");
-      if (session.user.email) setCustomerEmail((prev) => prev || session.user.email || "");
+      if (session.user.name)
+        setCustomerName((prev) => prev || session.user.name || "");
+      if (session.user.email)
+        setCustomerEmail((prev) => prev || session.user.email || "");
       if (session.user.discordUsername) {
         setDiscordUsername((prev) => prev || session.user.discordUsername || "");
       }
@@ -63,6 +76,7 @@ export default function CheckoutPage() {
   const discountCents = appliedPromo?.discountCents ?? 0;
   const finalTotalCents = Math.max(0, cartSubtotalCents - discountCents);
   const isFreeOrder = finalTotalCents === 0;
+  const alternateCurrency = currency === "VND" ? "USD" : "VND";
 
   async function handleApplyPromo() {
     if (!promoInput.trim()) return;
@@ -81,7 +95,13 @@ export default function CheckoutPage() {
       const data = await res.json();
       if (!res.ok) {
         setAppliedPromo(null);
-        setPromoError(data.error || "Mã giảm giá không hợp lệ hoặc đã hết hạn.");
+        setPromoError(
+          data.error ||
+            t(
+              "Mã giảm giá không hợp lệ hoặc đã hết hạn.",
+              "Discount code is invalid or expired."
+            )
+        );
       } else {
         setAppliedPromo({
           code: data.code,
@@ -90,7 +110,9 @@ export default function CheckoutPage() {
         });
       }
     } catch {
-      setPromoError("Không thể kiểm tra mã giảm giá lúc này.");
+      setPromoError(
+        t("Không thể kiểm tra mã giảm giá lúc này.", "Could not validate promo code.")
+      );
     } finally {
       setValidatingPromo(false);
     }
@@ -125,7 +147,9 @@ export default function CheckoutPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Không thể tạo đơn hàng lúc này.");
+        setError(
+          data.error || t("Không thể tạo đơn hàng lúc này.", "Could not create order.")
+        );
         setSubmitting(false);
         return;
       }
@@ -135,7 +159,12 @@ export default function CheckoutPage() {
         `/orders/${encodeURIComponent(data.order.orderNumber)}?email=${encodeURIComponent(customerEmail)}`
       );
     } catch {
-      setError("Lỗi kết nối mạng khi tạo đơn hàng. Vui lòng thử lại.");
+      setError(
+        t(
+          "Lỗi kết nối mạng khi tạo đơn hàng. Vui lòng thử lại.",
+          "Network error while creating order. Please try again."
+        )
+      );
       setSubmitting(false);
     }
   }
@@ -144,16 +173,19 @@ export default function CheckoutPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
         <h1 className="font-display text-2xl font-bold text-white">
-          Giỏ hàng của bạn đang trống
+          {t("Giỏ hàng của bạn đang trống", "Your cart is empty")}
         </h1>
         <p className="mt-2 text-sm text-[#9295A5]">
-          Hãy thêm sản phẩm từ gian hàng trước khi tiến hành thanh toán.
+          {t(
+            "Hãy thêm sản phẩm từ gian hàng trước khi tiến hành thanh toán.",
+            "Add items from the store before checking out."
+          )}
         </p>
         <Link
           href="/store"
           className="btn-crimson-glow mt-6 inline-flex rounded-xl px-5 py-3 text-sm font-semibold text-white"
         >
-          Khám Phá Gian Hàng
+          {t("Khám Phá Gian Hàng", "Browse Store")}
         </Link>
       </div>
     );
@@ -162,11 +194,13 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="text-chrome font-display text-3xl font-bold">
-        Thanh Toán Đơn Hàng
+        {t("Thanh Toán Đơn Hàng", "Verified Checkout")}
       </h1>
       <p className="mt-1 text-sm text-[#9295A5]">
-        Tạo mã đơn hàng chính thức của ANGELOFBKM STUDIO và xác nhận thanh toán
-        minh bạch trực tiếp trên máy chủ.
+        {t(
+          "Tạo mã đơn hàng chính thức của ANGELOFBKM STUDIO và xác nhận thanh toán minh bạch trực tiếp trên máy chủ.",
+          "Generate an official ANGELOFBKM STUDIO Order ID with server-verified payment confirmation."
+        )}
       </p>
 
       {!siteConfig.databaseConnected && (
@@ -174,20 +208,23 @@ export default function CheckoutPage() {
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
             <p className="font-semibold text-white">
-              Cơ sở dữ liệu PostgreSQL chưa được kết nối
+              {t(
+                "Cơ sở dữ liệu PostgreSQL chưa được kết nối",
+                "PostgreSQL Database Not Connected"
+              )}
             </p>
             <p className="mt-1 leading-relaxed">
-              Website đang chạy ở chế độ xem trước chưa có{" "}
-              <code>DATABASE_URL</code> thật. Để tạo đơn hàng lưu trên Web cần
-              gắn PostgreSQL trên Vercel, hoặc bạn có thể đặt hàng &amp; thanh
-              toán VietQR 24/7 ngay tại{" "}
+              {t(
+                "Bạn có thể đặt hàng & thanh toán VietQR 24/7 trực tiếp tại ",
+                "Place orders & pay directly 24/7 via our "
+              )}
               <a
                 href={siteConfig.discordTicketUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold underline"
               >
-                Kênh Mở Ticket Discord ANGELOFBKM STUDIO
+                {t("Kênh Mở Ticket Discord ANGELOFBKM STUDIO", "ANGELOFBKM STUDIO Discord Ticket")}
               </a>
               .
             </p>
@@ -199,37 +236,35 @@ export default function CheckoutPage() {
         onSubmit={handlePlaceOrder}
         className="mt-8 grid gap-8 lg:grid-cols-12"
       >
-        {/* Cột trái: Thông tin khách hàng & Phương thức thanh toán */}
         <div className="space-y-6 lg:col-span-7">
-          {/* Thông tin khách hàng */}
           <section className="rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6">
             <h2 className="font-display text-lg font-bold text-white">
-              1. Thông Tin Khách Hàng &amp; Discord
+              {t("1. Thông Tin Khách Hàng & Discord", "1. Customer & Discord Details")}
             </h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-semibold text-[#D6D8E4]">
-                  Họ Tên hoặc Biệt Danh *
+                  {t("Họ Tên hoặc Biệt Danh *", "Full Name or Handle *")}
                 </label>
                 <input
                   type="text"
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="VD: Nguyễn Văn A"
+                  placeholder={t("VD: Nguyễn Văn A", "e.g. Alex Rivera")}
                   className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                 />
               </div>
               <div>
                 <label className="text-xs font-semibold text-[#D6D8E4]">
-                  Địa Chỉ Email *
+                  {t("Địa Chỉ Email *", "Email Address *")}
                 </label>
                 <input
                   type="email"
                   required
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="ban@domain.com"
+                  placeholder={t("ban@domain.com", "you@domain.com")}
                   className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                 />
               </div>
@@ -237,45 +272,53 @@ export default function CheckoutPage() {
 
             <div className="mt-4">
               <label className="text-xs font-semibold text-[#D6D8E4]">
-                Tên Discord (Khuyến nghị để hỗ trợ Ticket &amp; nhận Role Khách Hàng)
+                {t(
+                  "Tên Discord (Khuyến nghị để hỗ trợ Ticket & nhận Role Khách Hàng)",
+                  "Discord Username (Recommended for Ticket & Customer Role Sync)"
+                )}
               </label>
               <input
                 type="text"
                 value={discordUsername}
                 onChange={(e) => setDiscordUsername(e.target.value)}
-                placeholder="VD: angel_player"
+                placeholder="angel_player"
                 className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
               />
             </div>
 
             <div className="mt-4">
               <label className="text-xs font-semibold text-[#D6D8E4]">
-                Ghi Chú Đơn Hàng (Framework Server, tên tài khoản công khai, yêu cầu thêm...)
+                {t(
+                  "Ghi Chú Đơn Hàng (Framework Server, tên tài khoản công khai...)",
+                  "Order Notes (Server Framework, Public Username, etc.)"
+                )}
               </label>
               <textarea
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Tùy chọn: ghi rõ Framework (QBOX/QBCore/ESX/Paper) hoặc tên nhân vật Roblox (KHÔNG nhập mật khẩu hay cookie)..."
+                placeholder={t(
+                  "Tùy chọn: ghi rõ Framework (QBOX/QBCore/ESX/Paper) hoặc yêu cầu thêm (KHÔNG nhập mật khẩu)...",
+                  "Optional: specify framework (QBOX/QBCore/ESX/Paper) or notes (NEVER enter passwords)..."
+                )}
                 className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#060609] p-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
               />
             </div>
           </section>
 
-          {/* Phương thức thanh toán */}
           {!isFreeOrder && (
             <section className="rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6">
               <h2 className="font-display text-lg font-bold text-white">
-                2. Phương Thức Thanh Toán
+                {t("2. Phương Thức Thanh Toán", "2. Payment Method")}
               </h2>
               <p className="mt-1 text-xs text-[#9295A5]">
-                Đơn hàng sẽ ở trạng thái{" "}
-                <strong className="text-white">Chờ xác nhận</strong> cho đến khi
-                giao dịch được xác thực phía máy chủ.
+                {t(
+                  "Đơn hàng sẽ ở trạng thái Chờ xác nhận cho đến khi giao dịch được đối soát phía máy chủ.",
+                  "Orders remain Pending until payment confirmation is verified server-side."
+                )}
               </p>
 
               <div className="mt-4 space-y-3">
-                {/* Chuyển khoản ngân hàng */}
                 <label
                   className={cn(
                     "flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 transition",
@@ -294,12 +337,16 @@ export default function CheckoutPage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 text-sm font-bold text-white">
                       <Building2 className="h-4 w-4 text-[#E11D48]" />
-                      Chuyển Khoản Ngân Hàng (VietQR / Xác Thực)
+                      {t(
+                        "Chuyển Khoản Ngân Hàng (VietQR / Xác Thực)",
+                        "Bank Transfer (VietQR / Verified)"
+                      )}
                     </div>
                     <p className="mt-1 text-xs text-[#9295A5]">
-                      Chuyển khoản đúng số tiền kèm Mã Đơn Hàng trong nội dung.
-                      Sau khi xác nhận sẽ mở khóa tải file &amp; tự động cấp
-                      Role Khách Hàng Discord.
+                      {t(
+                        "Chuyển khoản đúng số tiền kèm Mã Đơn Hàng trong nội dung. Sau khi xác nhận sẽ mở khóa tải file & cấp Role Khách Hàng Discord.",
+                        "Transfer exact order total using your generated Order ID as memo to unlock downloads and Customer Role."
+                      )}
                     </p>
 
                     {paymentMethod === "MANUAL_BANK_TRANSFER" && (
@@ -307,30 +354,40 @@ export default function CheckoutPage() {
                         {siteConfig.manualBankConfigured ? (
                           <div className="space-y-1 text-[#D6D8E4]">
                             <p>
-                              <span className="text-[#9295A5]">Ngân hàng:</span>{" "}
+                              <span className="text-[#9295A5]">
+                                {t("Ngân hàng:", "Bank:")}
+                              </span>{" "}
                               <strong>{siteConfig.manualBankName}</strong>
                             </p>
                             <p>
-                              <span className="text-[#9295A5]">Chủ tài khoản:</span>{" "}
+                              <span className="text-[#9295A5]">
+                                {t("Chủ tài khoản:", "Account Holder:")}
+                              </span>{" "}
                               <strong>{siteConfig.manualBankAccountName}</strong>
                             </p>
                             <p>
                               <span className="text-[#9295A5]">
-                                Số tài khoản:
+                                {t("Số tài khoản:", "Account Number:")}
                               </span>{" "}
-                              <strong>{siteConfig.manualBankAccountNumber}</strong>
+                              <strong>
+                                {siteConfig.manualBankAccountNumber}
+                              </strong>
                             </p>
                           </div>
                         ) : (
                           <p className="text-amber-200">
-                            Thông tin tài khoản ngân hàng chưa được cấu hình
-                            trong Admin. Hãy tạo đơn để giữ Mã Đơn Hàng và nhận
-                            mã VietQR trực tiếp trong Ticket Discord.
+                            {t(
+                              "Hãy tạo đơn để nhận Mã Đơn Hàng và quét mã VietQR trực tiếp trong Ticket Discord.",
+                              "Create your order to lock your Order ID and receive verified bank / QR details in Discord Ticket."
+                            )}
                           </p>
                         )}
                         <div>
                           <label className="text-[11px] font-semibold text-[#D6D8E4]">
-                            Mã Giao Dịch Ngân Hàng (Tùy chọn — có thể gửi sau khi tạo đơn)
+                            {t(
+                              "Mã Giao Dịch Ngân Hàng (Tùy chọn)",
+                              "Bank Transfer Reference (Optional)"
+                            )}
                           </label>
                           <input
                             type="text"
@@ -338,7 +395,7 @@ export default function CheckoutPage() {
                             onChange={(e) =>
                               setTransferReference(e.target.value)
                             }
-                            placeholder="VD: FT26365..."
+                            placeholder="FT26365..."
                             className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#0E0C12] px-3 text-xs text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                           />
                         </div>
@@ -347,7 +404,6 @@ export default function CheckoutPage() {
                   </div>
                 </label>
 
-                {/* Mua qua Ticket Discord */}
                 <label
                   className={cn(
                     "flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 transition",
@@ -366,16 +422,20 @@ export default function CheckoutPage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 text-sm font-bold text-white">
                       <Ticket className="h-4 w-4 text-[#DC2626]" />
-                      Thanh Toán Trực Tiếp Qua Ticket Discord
+                      {t(
+                        "Thanh Toán Trực Tiếp Qua Ticket Discord",
+                        "Discord Store Ticket Checkout"
+                      )}
                     </div>
                     <p className="mt-1 text-xs text-[#9295A5]">
-                      Tạo mã đơn chờ xử lý rồi vào Ticket Discord để nhận mã
-                      VietQR tự động hoặc báo giá combo cùng Staff.
+                      {t(
+                        "Tạo mã đơn chờ xử lý rồi vào Ticket Discord để nhận mã VietQR tự động hoặc báo giá combo cùng Staff.",
+                        "Create a pending order ID and complete payment or bundle quotes with staff inside Discord."
+                      )}
                     </p>
                   </div>
                 </label>
 
-                {/* Cổng thanh toán tự động */}
                 <label
                   className={cn(
                     "flex items-start gap-3.5 rounded-2xl border p-4 transition",
@@ -397,17 +457,26 @@ export default function CheckoutPage() {
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
                       <CreditCard className="h-4 w-4 text-[#E11D48]" />
-                      Cổng Thanh Toán Tự Động (Thẻ / Webhook)
+                      {t(
+                        "Cổng Thanh Toán Tự Động (Thẻ / Webhook)",
+                        "Automated Card / Payment Gateway"
+                      )}
                       {!siteConfig.paymentGatewayConfigured && (
                         <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-[#9295A5]">
-                          Chưa kích hoạt
+                          {t("Chưa kích hoạt", "Not enabled")}
                         </span>
                       )}
                     </div>
                     <p className="mt-1 text-xs text-[#9295A5]">
                       {siteConfig.paymentGatewayConfigured
-                        ? "Xác nhận giao dịch tự động tức thì qua Webhook bảo mật."
-                        : "Chưa cấu hình PAYMENT_SECRET_KEY trên máy chủ — vui lòng dùng Chuyển Khoản hoặc Ticket Discord."}
+                        ? t(
+                            "Xác nhận giao dịch tự động tức thì qua Webhook bảo mật.",
+                            "Instant signed webhook verification."
+                          )
+                        : t(
+                            "Vui lòng dùng Chuyển Khoản Ngân Hàng hoặc Ticket Discord.",
+                            "Please use Bank Transfer or Discord Ticket Checkout."
+                          )}
                     </p>
                   </div>
                 </label>
@@ -416,11 +485,10 @@ export default function CheckoutPage() {
           )}
         </div>
 
-        {/* Cột phải: Tóm tắt đơn hàng & Mã giảm giá */}
         <aside className="lg:col-span-5">
-          <div className="sticky top-24 rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6">
+          <div className="sticky top-28 rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6">
             <h2 className="font-display text-lg font-bold text-white">
-              Tóm Tắt Đơn Hàng
+              {t("Tóm Tắt Đơn Hàng", "Order Summary")}
             </h2>
 
             <ul className="mt-4 divide-y divide-white/[0.06]">
@@ -434,28 +502,29 @@ export default function CheckoutPage() {
                       {item.name}
                     </p>
                     <p className="text-xs text-[#9295A5]">
-                      SL: {item.quantity} • {item.categoryName}
+                      {t("SL", "Qty")}: {item.quantity} • {item.categoryName}
                     </p>
                   </div>
                   <span className="shrink-0 font-semibold text-white">
-                    {formatPrice(item.priceCents * item.quantity, item.isFree)}
+                    {formatMoney(item.priceCents * item.quantity, {
+                      isFree: item.isFree,
+                    })}
                   </span>
                 </li>
               ))}
             </ul>
 
-            {/* Nhập mã giảm giá */}
             <div className="mt-4 border-t border-white/[0.07] pt-4">
               <label className="flex items-center gap-1.5 text-xs font-semibold text-[#D6D8E4]">
                 <Tag className="h-3.5 w-3.5 text-[#E11D48]" />
-                Mã Giảm Giá / Ưu Đãi
+                {t("Mã Giảm Giá / Ưu Đãi", "Promo / Discount Code")}
               </label>
               <div className="mt-2 flex gap-2">
                 <input
                   type="text"
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                  placeholder="VD: ANGEL15"
+                  placeholder="ANGEL15"
                   className="h-10 flex-1 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs uppercase text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                 />
                 <button
@@ -464,7 +533,7 @@ export default function CheckoutPage() {
                   disabled={validatingPromo}
                   className="rounded-xl border border-white/10 bg-[#141118] px-4 text-xs font-semibold text-white hover:border-[#E11D48]"
                 >
-                  {validatingPromo ? "..." : "Áp dụng"}
+                  {validatingPromo ? "..." : t("Áp dụng", "Apply")}
                 </button>
               </div>
               {promoError && (
@@ -473,31 +542,49 @@ export default function CheckoutPage() {
               {appliedPromo && (
                 <p className="mt-1.5 flex items-center gap-1 text-xs text-emerald-400">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Đã áp dụng mã <strong>{appliedPromo.code}</strong> (-
-                  {formatCurrencyExact(appliedPromo.discountCents)})
+                  {t("Đã áp dụng mã", "Applied")}{" "}
+                  <strong>{appliedPromo.code}</strong> (-
+                  {formatMoney(appliedPromo.discountCents, { exact: true })})
                 </p>
               )}
             </div>
 
-            {/* Tổng tiền */}
             <div className="mt-4 space-y-2 border-t border-white/[0.07] pt-4 text-sm">
               <div className="flex justify-between text-[#9295A5]">
-                <span>Tạm tính</span>
+                <span>{t("Tạm tính", "Subtotal")}</span>
                 <span className="text-white">
-                  {formatCurrencyExact(cartSubtotalCents)}
+                  {formatMoney(cartSubtotalCents, { exact: true })}
                 </span>
               </div>
               {discountCents > 0 && (
                 <div className="flex justify-between text-emerald-400">
-                  <span>Giảm giá ({appliedPromo?.code})</span>
-                  <span>-{formatCurrencyExact(discountCents)}</span>
+                  <span>
+                    {t("Giảm giá", "Discount")} ({appliedPromo?.code})
+                  </span>
+                  <span>-{formatMoney(discountCents, { exact: true })}</span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-white/[0.07] pt-3 text-base font-bold text-white">
-                <span>Tổng Thanh Toán</span>
-                <span className="font-display text-xl">
-                  {isFreeOrder ? "MIỄN PHÍ" : formatCurrencyExact(finalTotalCents)}
-                </span>
+              <div className="flex items-baseline justify-between border-t border-white/[0.07] pt-3 text-base font-bold text-white">
+                <span>{t("Tổng Thanh Toán", "Total Due")}</span>
+                <div className="text-right">
+                  <span className="font-display text-xl">
+                    {isFreeOrder
+                      ? t("MIỄN PHÍ", "FREE")
+                      : formatMoney(finalTotalCents, { exact: true })}
+                  </span>
+                  {!isFreeOrder && (
+                    <p className="text-[11px] font-normal text-[#9295A5]">
+                      ≈{" "}
+                      {formatMoneyStatic(
+                        finalTotalCents,
+                        alternateCurrency,
+                        locale,
+                        { exact: true }
+                      )}{" "}
+                      ({alternateCurrency})
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -518,13 +605,18 @@ export default function CheckoutPage() {
                 <ShieldCheck className="h-4 w-4" />
               )}
               {isFreeOrder
-                ? "Nhận Đơn Miễn Phí"
-                : "Tạo Đơn Hàng & Chuyển Sang Xác Nhận"}
+                ? t("Nhận Đơn Miễn Phí", "Claim Free Order")
+                : t(
+                    "Tạo Đơn Hàng & Chuyển Sang Xác Nhận",
+                    "Create Order & Proceed to Verification"
+                  )}
             </button>
 
             <p className="mt-3 text-center text-[11px] text-[#9295A5]">
-              Bảo mật tuyệt đối: đơn hàng trả phí chỉ mở khóa sau khi hệ thống
-              xác nhận thanh toán thành công.
+              {t(
+                "Bảo mật tuyệt đối: đơn hàng trả phí chỉ mở khóa sau khi hệ thống xác nhận thanh toán thành công.",
+                "Strict verification: paid orders unlock only after server-verified payment confirmation."
+              )}
             </p>
           </div>
         </aside>

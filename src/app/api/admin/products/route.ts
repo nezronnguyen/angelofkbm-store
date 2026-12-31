@@ -122,3 +122,47 @@ export async function POST(request: Request) {
     return dbErrorResponse(error, "Không thể tạo sản phẩm (tên hoặc đường dẫn slug có thể đã tồn tại).");
   }
 }
+
+export async function DELETE(request: Request) {
+  const authResult = await requireAdminUser();
+  if (!authResult.ok) {
+    return NextResponse.json(
+      { error: authResult.status === 401 ? "Vui lòng đăng nhập." : "Không có quyền quản trị." },
+      { status: authResult.status }
+    );
+  }
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "Cơ sở dữ liệu chưa được cấu hình." }, { status: 503 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  if (searchParams.get("scope") !== "demo") {
+    return NextResponse.json({ error: "Thiếu tham số scope=demo." }, { status: 400 });
+  }
+
+  try {
+    const demoProducts = await prisma.product.findMany({
+      where: { id: { startsWith: "prod-" } },
+      select: { id: true },
+    });
+    let deletedCount = 0;
+    let archivedCount = 0;
+
+    for (const p of demoProducts) {
+      try {
+        await prisma.product.delete({ where: { id: p.id } });
+        deletedCount++;
+      } catch {
+        await prisma.product.update({
+          where: { id: p.id },
+          data: { status: "ARCHIVED" },
+        });
+        archivedCount++;
+      }
+    }
+
+    return NextResponse.json({ deletedCount, archivedCount });
+  } catch (error) {
+    return dbErrorResponse(error, "Không thể xóa danh sách sản phẩm mẫu.");
+  }
+}

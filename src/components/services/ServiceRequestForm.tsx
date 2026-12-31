@@ -4,20 +4,30 @@ import React, { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 
-const SERVICE_OPTIONS = [
-  "Thiết Kế Server FiveM",
-  "Code Script & Launcher FiveM",
-  "UI Launcher & Đồ Họa",
-  "Minecraft Modpack & Server",
-  "Code Discord Bot",
-  "Dịch Vụ Cày Thuê & Khác",
-];
-
 export function ServiceRequestForm() {
-  const { siteConfig } = useStore();
+  const { siteConfig, locale, t } = useStore();
+  const serviceOptions =
+    locale === "vi"
+      ? [
+          "Thiết Kế Server FiveM",
+          "Code Script & Launcher FiveM",
+          "UI Launcher & Đồ Họa",
+          "Minecraft Modpack & Server",
+          "Code Discord Bot",
+          "Dịch Vụ Cày Thuê & Khác",
+        ]
+      : [
+          "Custom FiveM Server Build",
+          "FiveM Script & Launcher",
+          "Launcher UI & Branding",
+          "Minecraft Modpack & Server",
+          "Custom Discord Bot",
+          "Boosting & Other Services",
+        ];
+
   const [email, setEmail] = useState("");
   const [discordUsername, setDiscordUsername] = useState("");
-  const [category, setCategory] = useState(SERVICE_OPTIONS[0]);
+  const [category, setCategory] = useState(serviceOptions[0]);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -36,22 +46,27 @@ export function ServiceRequestForm() {
         body: JSON.stringify({
           email,
           discordUsername,
-          category: `Yêu cầu dịch vụ: ${category}`,
-          subject: subject || `Báo giá: ${category}`,
+          category: `Service Request: ${category}`,
+          subject: subject || `Quote: ${category}`,
           priority: "MEDIUM",
           message,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Không thể gửi yêu cầu lúc này.");
+        setError(
+          data.error ||
+            t("Không thể gửi yêu cầu lúc này.", "Unable to submit request.")
+        );
       } else {
         setTicketNumber(data.ticket.ticketNumber);
         setSubject("");
         setMessage("");
       }
     } catch {
-      setError("Lỗi mạng khi gửi yêu cầu báo giá.");
+      setError(
+        t("Lỗi mạng khi gửi yêu cầu báo giá.", "Network error submitting quote request.")
+      );
     } finally {
       setSubmitting(false);
     }
@@ -62,11 +77,13 @@ export function ServiceRequestForm() {
       <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.07] p-6 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
         <h3 className="mt-3 font-display text-lg font-bold text-white">
-          Đã Ghi Nhận Yêu Cầu ({ticketNumber})
+          {t("Đã Ghi Nhận Yêu Cầu", "Quote Request Received")} ({ticketNumber})
         </h3>
         <p className="mt-1.5 text-xs text-[#E5E0EC]">
-          Đội ngũ kỹ thuật ANGELOFBKM STUDIO đã nhận yêu cầu và sẽ phản hồi qua
-          email hoặc Discord sớm nhất.
+          {t(
+            "Đội ngũ kỹ thuật ANGELOFBKM STUDIO đã nhận yêu cầu và sẽ phản hồi qua email hoặc Discord sớm nhất.",
+            "Our ANGELOFBKM STUDIO engineers received your brief and will reply shortly via email or Discord."
+          )}
         </p>
         <div className="mt-4 flex justify-center gap-3">
           <button
@@ -74,7 +91,7 @@ export function ServiceRequestForm() {
             onClick={() => setTicketNumber(null)}
             className="rounded-xl border border-white/10 bg-[#141118] px-4 py-2 text-xs font-semibold text-white"
           >
-            Gửi Yêu Cầu Khác
+            {t("Gửi Yêu Cầu Khác", "New Request")}
           </button>
           <a
             href={siteConfig.discordTicketUrl}
@@ -82,7 +99,7 @@ export function ServiceRequestForm() {
             rel="noopener noreferrer"
             className="btn-crimson-glow rounded-xl px-4 py-2 text-xs font-bold text-white"
           >
-            Trao Đổi Trên Discord
+            {t("Trao Đổi Trên Discord", "Chat on Discord")}
           </a>
         </div>
       </div>
@@ -94,26 +111,26 @@ export function ServiceRequestForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="text-xs font-semibold text-[#E5E0EC]">
-            Địa chỉ Email *
+            {t("Địa chỉ Email *", "Email Address *")}
           </label>
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="ban@domain.com"
+            placeholder={t("ban@domain.com", "you@domain.com")}
             className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
           />
         </div>
         <div>
           <label className="text-xs font-semibold text-[#E5E0EC]">
-            Tên Discord
+            {t("Tên Discord", "Discord Username")}
           </label>
           <input
             type="text"
             value={discordUsername}
             onChange={(e) => setDiscordUsername(e.target.value)}
-            placeholder="vd: angel_dev"
+            placeholder="angel_dev"
             className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
           />
         </div>
@@ -122,14 +139,14 @@ export function ServiceRequestForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="text-xs font-semibold text-[#E5E0EC]">
-            Loại dịch vụ *
+            {t("Loại dịch vụ *", "Service Type *")}
           </label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white focus:border-[#E11D48] focus:outline-none"
           >
-            {SERVICE_OPTIONS.map((opt) => (
+            {serviceOptions.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
               </option>
@@ -138,14 +155,17 @@ export function ServiceRequestForm() {
         </div>
         <div>
           <label className="text-xs font-semibold text-[#E5E0EC]">
-            Tiêu đề dự án *
+            {t("Tiêu đề dự án *", "Project Title *")}
           </label>
           <input
             type="text"
             required
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="vd: Làm Launcher FiveM + UI riêng"
+            placeholder={t(
+              "vd: Làm Launcher FiveM + UI riêng",
+              "e.g. Custom FiveM Launcher + UI"
+            )}
             className="mt-1.5 h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
           />
         </div>
@@ -153,14 +173,20 @@ export function ServiceRequestForm() {
 
       <div>
         <label className="text-xs font-semibold text-[#E5E0EC]">
-          Mô tả chi tiết yêu cầu, Framework &amp; Ngân sách dự kiến *
+          {t(
+            "Mô tả chi tiết yêu cầu, Framework & Ngân sách dự kiến *",
+            "Project Scope, Framework & Target Budget *"
+          )}
         </label>
         <textarea
           required
           rows={4}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Mô tả tính năng bạn cần, framework (QBOX/ESX/Paper/Fabric/Discord), thời gian hoàn thành..."
+          placeholder={t(
+            "Mô tả tính năng bạn cần, framework (QBOX/ESX/Paper/Fabric/Discord), thời gian hoàn thành...",
+            "Describe features, framework (QBOX/ESX/Paper/Fabric/Discord), and timeline..."
+          )}
           className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#060609] p-3.5 text-sm text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
         />
       </div>
@@ -174,7 +200,7 @@ export function ServiceRequestForm() {
             rel="noopener noreferrer"
             className="font-semibold underline"
           >
-            Mở Ticket trực tiếp trên Discord →
+            {t("Mở Ticket trực tiếp trên Discord →", "Open Discord Ticket →")}
           </a>
         </div>
       )}
@@ -189,7 +215,7 @@ export function ServiceRequestForm() {
         ) : (
           <Send className="h-4 w-4" />
         )}
-        Gửi Yêu Cầu Báo Giá
+        {t("Gửi Yêu Cầu Báo Giá", "Request Quote")}
       </button>
     </form>
   );

@@ -8,9 +8,25 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { useRouter } from "next/navigation";
 import { SessionProvider, useSession } from "next-auth/react";
 import { CheckCircle2, Info, X } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import {
+  ScrollProgressBar,
+  ScrollToTopButton,
+} from "@/components/ui/StudioEffects";
+import {
+  CURRENCY_COOKIE,
+  DEFAULT_CURRENCY,
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE,
+  formatMoney as formatMoneyHelper,
+  normalizeCurrency,
+  normalizeLocale,
+  type Currency,
+  type Locale,
+} from "@/lib/i18n";
 import type { CartItem, ProductDTO, PublicSiteConfig } from "@/types/marketplace";
 
 interface ToastMessage {
@@ -34,6 +50,15 @@ interface StoreContextValue {
   isWishlisted: (productId: string) => boolean;
   siteConfig: PublicSiteConfig;
   notify: (text: string, variant?: "success" | "info") => void;
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  currency: Currency;
+  setCurrency: (currency: Currency) => void;
+  formatMoney: (
+    cents: number,
+    options?: { isFree?: boolean; exact?: boolean }
+  ) => string;
+  t: (vi: string, en: string) => string;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -41,19 +66,31 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 const CART_STORAGE_KEY = "aobkm_store_cart_v1";
 const WISHLIST_STORAGE_KEY = "aobkm_store_wishlist_v1";
 
+function writeCookie(name: string, value: string) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=31536000; SameSite=Lax`;
+}
+
 function StoreProviderInner({
   children,
   siteConfig,
+  initialLocale,
+  initialCurrency,
 }: {
   children: React.ReactNode;
   siteConfig: PublicSiteConfig;
+  initialLocale: Locale;
+  initialCurrency: Currency;
 }) {
+  const router = useRouter();
   const { status } = useSession();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [currency, setCurrencyState] = useState<Currency>(initialCurrency);
 
   const notify = useCallback(
     (text: string, variant: "success" | "info" = "success") => {
@@ -64,6 +101,66 @@ function StoreProviderInner({
       }, 3200);
     },
     []
+  );
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      const normalized = normalizeLocale(next);
+      setLocaleState(normalized);
+      writeCookie(LOCALE_COOKIE, normalized);
+      try {
+        localStorage.setItem(LOCALE_COOKIE, normalized);
+      } catch {
+        // Ignore storage errors
+      }
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = normalized;
+      }
+      notify(
+        normalized === "vi"
+          ? "Đã chuyển ngôn ngữ sang Tiếng Việt"
+          : "Language switched to English",
+        "info"
+      );
+      router.refresh();
+    },
+    [notify, router]
+  );
+
+  const setCurrency = useCallback(
+    (next: Currency) => {
+      const normalized = normalizeCurrency(next);
+      setCurrencyState(normalized);
+      writeCookie(CURRENCY_COOKIE, normalized);
+      try {
+        localStorage.setItem(CURRENCY_COOKIE, normalized);
+      } catch {
+        // Ignore storage errors
+      }
+      notify(
+        normalized === "VND"
+          ? locale === "vi"
+            ? "Đơn vị tiền tệ: VNĐ (₫)"
+            : "Currency switched to VND (₫)"
+          : locale === "vi"
+            ? "Đơn vị tiền tệ: Đô la Mỹ ($ USD)"
+            : "Currency switched to USD ($)",
+        "info"
+      );
+      router.refresh();
+    },
+    [locale, notify, router]
+  );
+
+  const formatMoney = useCallback(
+    (cents: number, options?: { isFree?: boolean; exact?: boolean }) =>
+      formatMoneyHelper(cents, currency, locale, options),
+    [currency, locale]
+  );
+
+  const t = useCallback(
+    (vi: string, en: string) => (locale === "vi" ? vi : en),
+    [locale]
   );
 
   // Hydrate cart & local wishlist
@@ -149,10 +246,14 @@ function StoreProviderInner({
           },
         ];
       });
-      notify(`Đã thêm "${product.name}" vào giỏ hàng`);
+      notify(
+        locale === "vi"
+          ? `Đã thêm "${product.name}" vào giỏ hàng`
+          : `Added "${product.name}" to cart`
+      );
       if (openDrawer) setCartOpen(true);
     },
-    [notify]
+    [locale, notify]
   );
 
   const removeFromCart = useCallback((productId: string) => {
@@ -185,8 +286,12 @@ function StoreProviderInner({
       );
       notify(
         exists
-          ? `Đã bỏ "${product.name}" khỏi yêu thích`
-          : `Đã lưu "${product.name}" vào yêu thích`,
+          ? locale === "vi"
+            ? `Đã bỏ "${product.name}" khỏi yêu thích`
+            : `Removed "${product.name}" from wishlist`
+          : locale === "vi"
+            ? `Đã lưu "${product.name}" vào yêu thích`
+            : `Saved "${product.name}" to wishlist`,
         "info"
       );
 
@@ -209,7 +314,7 @@ function StoreProviderInner({
         }
       }
     },
-    [wishlistIds, status, siteConfig.databaseConnected, notify]
+    [wishlistIds, status, siteConfig.databaseConnected, locale, notify]
   );
 
   const isWishlisted = useCallback(
@@ -243,6 +348,12 @@ function StoreProviderInner({
       isWishlisted,
       siteConfig,
       notify,
+      locale,
+      setLocale,
+      currency,
+      setCurrency,
+      formatMoney,
+      t,
     }),
     [
       cart,
@@ -258,57 +369,74 @@ function StoreProviderInner({
       isWishlisted,
       siteConfig,
       notify,
+      locale,
+      setLocale,
+      currency,
+      setCurrency,
+      formatMoney,
+      t,
     ]
   );
 
   return (
-    <StoreContext.Provider value={value}>
-      {children}
-      {/* Subtle bottom-right toast stack */}
-      <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2">
-        <AnimatePresence>
-          {toasts.map((toast) => (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, y: 12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.96 }}
-              className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-[#E11D48]/35 bg-[#141118]/95 px-4 py-3 text-sm text-white shadow-xl backdrop-blur-md"
-            >
-              {toast.variant === "info" ? (
-                <Info className="h-4 w-4 shrink-0 text-[#DC2626]" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#E11D48]" />
-              )}
-              <span className="max-w-xs truncate">{toast.text}</span>
-              <button
-                type="button"
-                aria-label="Dismiss notification"
-                onClick={() =>
-                  setToasts((prev) => prev.filter((t) => t.id !== toast.id))
-                }
-                className="ml-1 text-[#9295A5] hover:text-white"
+    <MotionConfig reducedMotion="user">
+      <StoreContext.Provider value={value}>
+        <ScrollProgressBar />
+        {children}
+        <ScrollToTopButton />
+        <div className="pointer-events-none fixed bottom-20 right-5 z-50 flex flex-col gap-2">
+          <AnimatePresence>
+            {toasts.map((toast) => (
+              <motion.div
+                key={toast.id}
+                initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-[#E11D48]/35 bg-[#141118]/95 px-4 py-3 text-sm text-white shadow-xl backdrop-blur-md"
               >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
-    </StoreContext.Provider>
+                {toast.variant === "info" ? (
+                  <Info className="h-4 w-4 shrink-0 text-[#DC2626]" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#E11D48]" />
+                )}
+                <span className="max-w-xs truncate">{toast.text}</span>
+                <button
+                  type="button"
+                  aria-label="Dismiss notification"
+                  onClick={() =>
+                    setToasts((prev) => prev.filter((t) => t.id !== toast.id))
+                  }
+                  className="ml-1 text-[#9295A5] hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      </StoreContext.Provider>
+    </MotionConfig>
   );
 }
 
 export function StoreProvider({
   children,
   siteConfig,
+  initialLocale = DEFAULT_LOCALE,
+  initialCurrency = DEFAULT_CURRENCY,
 }: {
   children: React.ReactNode;
   siteConfig: PublicSiteConfig;
+  initialLocale?: Locale;
+  initialCurrency?: Currency;
 }) {
   return (
     <SessionProvider>
-      <StoreProviderInner siteConfig={siteConfig}>
+      <StoreProviderInner
+        siteConfig={siteConfig}
+        initialLocale={initialLocale}
+        initialCurrency={initialCurrency}
+      >
         {children}
       </StoreProviderInner>
     </SessionProvider>

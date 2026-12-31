@@ -25,12 +25,11 @@ import {
 import { useStore } from "@/components/providers/StoreProvider";
 import { ProductCard } from "@/components/marketplace/ProductCard";
 import {
-  cn,
-  formatDate,
-  formatPrice,
-  getMarketplaceLabel,
-  getMarketplaceRoute,
-} from "@/lib/utils";
+  formatDateLocalized,
+  formatMoney as formatMoneyStatic,
+  getMarketplaceLabelLocalized,
+} from "@/lib/i18n";
+import { cn, getMarketplaceRoute } from "@/lib/utils";
 import type { ProductDTO, ReviewDTO } from "@/types/marketplace";
 
 interface ProductDetailClientProps {
@@ -44,7 +43,16 @@ export function ProductDetailClient({
 }: ProductDetailClientProps) {
   const router = useRouter();
   const { data: session } = useSession();
-  const { addToCart, toggleWishlist, isWishlisted, siteConfig } = useStore();
+  const {
+    addToCart,
+    toggleWishlist,
+    isWishlisted,
+    siteConfig,
+    locale,
+    currency,
+    formatMoney,
+    t,
+  } = useStore();
 
   const gallery =
     product.galleryUrls.length > 0
@@ -57,7 +65,6 @@ export function ProductDetailClient({
     "overview" | "install" | "reviews"
   >("overview");
 
-  // Trạng thái gửi đánh giá
   const [reviews, setReviews] = useState<ReviewDTO[]>(product.reviews ?? []);
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState("");
@@ -107,7 +114,9 @@ export function ProductDetailClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setReviewError(data.error || "Không thể gửi đánh giá lúc này.");
+        setReviewError(
+          data.error || t("Không thể gửi đánh giá lúc này.", "Unable to publish review.")
+        );
       } else {
         setReviews((prev) => [
           {
@@ -127,36 +136,37 @@ export function ProductDetailClient({
         setReviewSuccess(true);
       }
     } catch {
-      setReviewError("Lỗi kết nối mạng khi đăng đánh giá.");
+      setReviewError(
+        t("Lỗi kết nối mạng khi đăng đánh giá.", "Network error publishing review.")
+      );
     } finally {
       setSubmittingReview(false);
     }
   }
 
+  const alternateCurrency = currency === "VND" ? "USD" : "VND";
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Đường dẫn Breadcrumb */}
       <nav
-        aria-label="Đường dẫn"
+        aria-label="Breadcrumb"
         className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[#9295A5]"
       >
         <Link href="/" className="hover:text-white">
-          Trang Chủ
+          {t("Trang Chủ", "Home")}
         </Link>
         <span>/</span>
         <Link
           href={getMarketplaceRoute(product.marketplace)}
           className="hover:text-white"
         >
-          {getMarketplaceLabel(product.marketplace)}
+          {getMarketplaceLabelLocalized(product.marketplace, locale)}
         </Link>
         <span>/</span>
         <span className="text-white">{product.name}</span>
       </nav>
 
-      {/* Bố cục 2 cột: Ảnh & Chi tiết bên trái + Khung mua hàng bên phải */}
       <div className="grid gap-8 lg:grid-cols-12">
-        {/* Cột trái: Ảnh sản phẩm + Tabs */}
         <div className="lg:col-span-8">
           <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0E0C12]">
             <div className="relative aspect-[16/9] w-full bg-[#060609]">
@@ -174,11 +184,11 @@ export function ProductDetailClient({
                 </span>
                 {product.isFree ? (
                   <span className="rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-bold text-black">
-                    MIỄN PHÍ
+                    {t("MIỄN PHÍ", "FREE")}
                   </span>
                 ) : product.discountPercent > 0 ? (
                   <span className="rounded-lg bg-[#E11D48] px-2.5 py-1 text-xs font-bold text-white">
-                    GIẢM {product.discountPercent}%
+                    {t(`GIẢM ${product.discountPercent}%`, `SAVE ${product.discountPercent}%`)}
                   </span>
                 ) : null}
               </div>
@@ -200,7 +210,7 @@ export function ProductDetailClient({
                   >
                     <Image
                       src={img}
-                      alt={`${product.name} ảnh ${i + 1}`}
+                      alt={`${product.name} ${i + 1}`}
                       fill
                       sizes="112px"
                       className="object-cover"
@@ -211,13 +221,12 @@ export function ProductDetailClient({
             )}
           </div>
 
-          {/* Thanh chuyển Tab */}
           <div className="mt-7 flex flex-wrap gap-2 border-b border-white/[0.08] pb-3">
             {(
               [
-                { id: "overview", label: "Mô Tả & Tính Năng" },
-                { id: "install", label: "Yêu Cầu & Cài Đặt" },
-                { id: "reviews", label: `Đánh Giá (${reviews.length})` },
+                { id: "overview", label: t("Mô Tả & Tính Năng", "Description & Features") },
+                { id: "install", label: t("Yêu Cầu & Cài Đặt", "Requirements & Install") },
+                { id: "reviews", label: `${t("Đánh Giá", "Reviews")} (${reviews.length})` },
               ] as const
             ).map((tab) => (
               <button
@@ -236,13 +245,12 @@ export function ProductDetailClient({
             ))}
           </div>
 
-          {/* Nội dung từng Tab */}
           <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-6 sm:p-7">
             {activeTab === "overview" && (
               <div className="space-y-6">
                 <div>
                   <h2 className="font-display text-xl font-bold text-white">
-                    Giới Thiệu Sản Phẩm
+                    {t("Giới Thiệu Sản Phẩm", "About This Release")}
                   </h2>
                   <p className="mt-3 text-sm leading-relaxed text-[#D6D8E4]">
                     {product.description}
@@ -252,7 +260,7 @@ export function ProductDetailClient({
                 {product.features.length > 0 && (
                   <div>
                     <h3 className="font-display text-base font-bold text-white">
-                      Tính Năng Nổi Bật
+                      {t("Tính Năng Nổi Bật", "Key Features")}
                     </h3>
                     <ul className="mt-3 space-y-2.5">
                       {product.features.map((feat, idx) => (
@@ -271,7 +279,7 @@ export function ProductDetailClient({
                 {product.tags.length > 0 && (
                   <div className="border-t border-white/[0.07] pt-5">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#9295A5]">
-                      Thẻ Từ Khóa
+                      {t("Thẻ Từ Khóa", "Tags")}
                     </p>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       {product.tags.map((tag) => (
@@ -293,7 +301,10 @@ export function ProductDetailClient({
               <div className="space-y-6">
                 <div>
                   <h2 className="font-display text-xl font-bold text-white">
-                    Yêu Cầu Hệ Thống &amp; Tương Thích
+                    {t(
+                      "Yêu Cầu Hệ Thống & Tương Thích",
+                      "System Requirements & Compatibility"
+                    )}
                   </h2>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {[...product.frameworks, ...product.compatibility].map(
@@ -322,7 +333,10 @@ export function ProductDetailClient({
                 {product.installSteps.length > 0 && (
                   <div className="border-t border-white/[0.07] pt-6">
                     <h3 className="font-display text-base font-bold text-white">
-                      Hướng Dẫn Cài Đặt &amp; Bàn Giao
+                      {t(
+                        "Hướng Dẫn Cài Đặt & Bàn Giao",
+                        "Installation & Fulfillment Instructions"
+                      )}
                     </h3>
                     <ol className="mt-3 space-y-3">
                       {product.installSteps.map((step, idx) => (
@@ -347,19 +361,20 @@ export function ProductDetailClient({
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
                   <div>
                     <h2 className="font-display text-xl font-bold text-white">
-                      Đánh Giá Từ Khách Hàng
+                      {t("Đánh Giá Từ Khách Hàng", "Customer Reviews")}
                     </h2>
                     <p className="mt-1 text-xs text-[#9295A5]">
-                      Điểm trung bình {displayRatingAvg.toFixed(1)} / 5.0 trên{" "}
-                      {displayRatingCount} lượt đánh giá
+                      {t(
+                        `Điểm trung bình ${displayRatingAvg.toFixed(1)} / 5.0 trên ${displayRatingCount} lượt đánh giá`,
+                        `Average rating ${displayRatingAvg.toFixed(1)} / 5.0 across ${displayRatingCount} reviews`
+                      )}
                     </p>
                   </div>
                 </div>
 
-                {/* Gửi đánh giá */}
                 <div className="rounded-2xl border border-white/[0.07] bg-[#141118] p-5">
                   <h3 className="font-display text-sm font-bold text-white">
-                    Viết Đánh Giá Của Bạn
+                    {t("Viết Đánh Giá Của Bạn", "Write a Review")}
                   </h3>
                   {session?.user ? (
                     <form
@@ -372,7 +387,7 @@ export function ProductDetailClient({
                             key={n}
                             type="button"
                             onClick={() => setRating(n)}
-                            aria-label={`Chấm ${n} sao`}
+                            aria-label={`${n} stars`}
                             className="p-0.5"
                           >
                             <Star
@@ -391,7 +406,10 @@ export function ProductDetailClient({
                         required
                         value={reviewTitle}
                         onChange={(e) => setReviewTitle(e.target.value)}
-                        placeholder="Tiêu đề ngắn gọn về trải nghiệm của bạn..."
+                        placeholder={t(
+                          "Tiêu đề ngắn gọn về trải nghiệm của bạn...",
+                          "Short review headline..."
+                        )}
                         className="h-10 w-full rounded-xl border border-white/10 bg-[#060609] px-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                       />
                       <textarea
@@ -399,7 +417,10 @@ export function ProductDetailClient({
                         rows={3}
                         value={reviewComment}
                         onChange={(e) => setReviewComment(e.target.value)}
-                        placeholder="Chia sẻ cảm nhận về hiệu năng, hướng dẫn cài đặt hoặc chất lượng hỗ trợ..."
+                        placeholder={t(
+                          "Chia sẻ cảm nhận về hiệu năng, cài đặt hoặc chất lượng hỗ trợ...",
+                          "Share performance, installation experience, or support feedback..."
+                        )}
                         className="w-full rounded-xl border border-white/10 bg-[#060609] p-3.5 text-sm text-white placeholder-[#9295A5] focus:border-[#E11D48] focus:outline-none"
                       />
                       {reviewError && (
@@ -407,7 +428,10 @@ export function ProductDetailClient({
                       )}
                       {reviewSuccess && (
                         <p className="text-xs text-emerald-400">
-                          Cảm ơn bạn! Đánh giá đã được đăng thành công.
+                          {t(
+                            "Cảm ơn bạn! Đánh giá đã được đăng thành công.",
+                            "Thank you! Review published successfully."
+                          )}
                         </p>
                       )}
                       <button
@@ -418,24 +442,23 @@ export function ProductDetailClient({
                         {submittingReview && (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         )}
-                        Gửi Đánh Giá
+                        {t("Gửi Đánh Giá", "Publish Review")}
                       </button>
                     </form>
                   ) : (
                     <p className="mt-2 text-xs text-[#9295A5]">
-                      Vui lòng{" "}
+                      {t("Vui lòng ", "Please ")}
                       <Link
                         href="/auth/signin"
                         className="font-semibold text-[#FDA4AF] underline"
                       >
-                        đăng nhập
-                      </Link>{" "}
-                      để viết đánh giá cho sản phẩm này.
+                        {t("đăng nhập", "sign in")}
+                      </Link>
+                      {t(" để viết đánh giá cho sản phẩm này.", " to publish a review.")}
                     </p>
                   )}
                 </div>
 
-                {/* Danh sách đánh giá */}
                 {reviews.length > 0 ? (
                   <div className="space-y-4">
                     {reviews.map((rev) => (
@@ -451,12 +474,12 @@ export function ProductDetailClient({
                             {rev.isVerifiedPurchase && (
                               <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                                 <BadgeCheck className="h-3 w-3" />
-                                Đã Mua Hàng
+                                {t("Đã Mua Hàng", "Verified Purchase")}
                               </span>
                             )}
                           </div>
                           <span className="text-[11px] text-[#9295A5]">
-                            {formatDate(rev.createdAt)}
+                            {formatDateLocalized(rev.createdAt, locale)}
                           </span>
                         </div>
                         <div className="mt-1.5 flex gap-0.5">
@@ -484,7 +507,7 @@ export function ProductDetailClient({
                   </div>
                 ) : (
                   <p className="text-sm text-[#9295A5]">
-                    Chưa có đánh giá nào cho sản phẩm này.
+                    {t("Chưa có đánh giá nào cho sản phẩm này.", "No reviews yet for this release.")}
                   </p>
                 )}
               </div>
@@ -492,9 +515,8 @@ export function ProductDetailClient({
           </div>
         </div>
 
-        {/* Cột phải: Thẻ đặt mua & Thông số kỹ thuật */}
         <aside className="lg:col-span-4">
-          <div className="sticky top-24 space-y-5">
+          <div className="sticky top-28 space-y-5">
             <div className="rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6 shadow-xl">
               <div className="flex items-center justify-between text-xs text-[#9295A5]">
                 <span className="inline-flex items-center gap-1 font-medium text-[#D6D8E4]">
@@ -513,33 +535,47 @@ export function ProductDetailClient({
                 {product.name}
               </h1>
 
-              {/* Hàng giá */}
-              <div className="mt-4 flex items-baseline gap-3">
-                <span
-                  className={cn(
-                    "font-display text-3xl font-bold",
-                    product.isFree ? "text-emerald-400" : "text-white"
-                  )}
-                >
-                  {formatPrice(product.priceCents, product.isFree)}
-                </span>
-                {!product.isFree &&
-                  product.compareAtCents &&
-                  product.compareAtCents > product.priceCents && (
-                    <span className="text-base text-[#9295A5] line-through">
-                      {formatPrice(product.compareAtCents)}
-                    </span>
-                  )}
+              {/* Giá bán + quy đổi tiền tệ song song */}
+              <div className="mt-4">
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <span
+                    className={cn(
+                      "font-display text-3xl font-bold",
+                      product.isFree ? "text-emerald-400" : "text-white"
+                    )}
+                  >
+                    {formatMoney(product.priceCents, { isFree: product.isFree })}
+                  </span>
+                  {!product.isFree &&
+                    product.compareAtCents &&
+                    product.compareAtCents > product.priceCents && (
+                      <span className="text-base text-[#9295A5] line-through">
+                        {formatMoney(product.compareAtCents)}
+                      </span>
+                    )}
+                </div>
+                {!product.isFree && product.priceCents > 0 && (
+                  <p className="mt-1 text-xs text-[#9295A5]">
+                    ≈{" "}
+                    {formatMoneyStatic(
+                      product.priceCents,
+                      alternateCurrency,
+                      locale
+                    )}{" "}
+                    ({alternateCurrency})
+                  </p>
+                )}
               </div>
 
-              {/* Nút mua hàng */}
               <div className="mt-6 space-y-2.5">
                 <button
                   type="button"
                   onClick={handleBuyNow}
                   className="btn-crimson-glow flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold text-white transition"
                 >
-                  {product.isFree ? "Nhận Miễn Phí Ngay" : "Mua Ngay"}
+                  {product.isFree
+                    ? t("Nhận Miễn Phí Ngay", "Claim Free Release")
+                    : t("Mua Ngay", "Purchase Now")}
                 </button>
 
                 <div className="grid grid-cols-5 gap-2">
@@ -549,12 +585,12 @@ export function ProductDetailClient({
                     className="col-span-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#141118] px-4 py-3 text-xs font-semibold text-white transition hover:border-[#E11D48]/60"
                   >
                     <ShoppingCart className="h-4 w-4 text-[#E11D48]" />
-                    Thêm Vào Giỏ Hàng
+                    {t("Thêm Vào Giỏ Hàng", "Add to Cart")}
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleWishlist(product)}
-                    aria-label="Lưu vào yêu thích"
+                    aria-label={t("Lưu vào yêu thích", "Toggle wishlist")}
                     className={cn(
                       "col-span-1 flex items-center justify-center rounded-xl border transition",
                       wishlisted
@@ -568,7 +604,6 @@ export function ProductDetailClient({
                   </button>
                 </div>
 
-                {/* Mua / Báo giá qua Ticket Discord */}
                 <a
                   href={
                     product.discordTicketUrl || siteConfig.discordTicketUrl
@@ -578,17 +613,19 @@ export function ProductDetailClient({
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626]/40 bg-[#DC2626]/12 px-4 py-3 text-xs font-semibold text-[#FECDD3] transition hover:bg-[#DC2626]/25"
                 >
                   <Ticket className="h-4 w-4" />
-                  Mua Hàng / Báo Giá Qua Ticket Discord
+                  {t(
+                    "Mua Hàng / Báo Giá Qua Ticket Discord",
+                    "Buy / Support via Discord Ticket"
+                  )}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </div>
 
-              {/* Bảng thông số kỹ thuật */}
               <div className="mt-6 space-y-2.5 border-t border-white/[0.07] pt-5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[#9295A5]">
                     <FileCode2 className="h-3.5 w-3.5" />
-                    Phiên bản
+                    {t("Phiên bản", "Version")}
                   </span>
                   <span className="font-semibold text-white">
                     {product.version}
@@ -598,7 +635,7 @@ export function ProductDetailClient({
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-[#9295A5]">
                       <Download className="h-3.5 w-3.5" />
-                      Dung lượng gói
+                      {t("Dung lượng gói", "Package Size")}
                     </span>
                     <span className="font-semibold text-white">
                       {product.fileSizeLabel}
@@ -609,7 +646,7 @@ export function ProductDetailClient({
                   <div className="flex items-center justify-between gap-4">
                     <span className="inline-flex shrink-0 items-center gap-1.5 text-[#9295A5]">
                       <Clock className="h-3.5 w-3.5" />
-                      Bàn giao
+                      {t("Bàn giao", "Delivery")}
                     </span>
                     <span className="text-right font-semibold text-white">
                       {product.estimatedDelivery}
@@ -619,20 +656,19 @@ export function ProductDetailClient({
                 <div className="flex items-start justify-between gap-4">
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-[#9295A5]">
                     <Layers className="h-3.5 w-3.5" />
-                    Hỗ trợ
+                    {t("Hỗ trợ", "Frameworks")}
                   </span>
                   <span className="text-right font-semibold text-[#FDA4AF]">
-                    {product.frameworks.join(", ") || "Đa nền tảng"}
+                    {product.frameworks.join(", ") || t("Đa nền tảng", "Universal")}
                   </span>
                 </div>
               </div>
 
-              {/* Lưu ý mua hàng */}
               {product.purchaseInstructions && (
                 <div className="mt-5 rounded-xl border border-white/[0.07] bg-[#060609] p-3.5 text-[11px] leading-relaxed text-[#9295A5]">
                   <p className="mb-1 flex items-center gap-1.5 font-semibold text-white">
                     <MessageSquare className="h-3.5 w-3.5 text-[#E11D48]" />
-                    Lưu Ý Mua Hàng &amp; Bàn Giao
+                    {t("Lưu Ý Mua Hàng & Bàn Giao", "Purchase & Fulfillment Note")}
                   </p>
                   {product.purchaseInstructions}
                 </div>
@@ -642,11 +678,16 @@ export function ProductDetailClient({
                 <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-3 text-[11px] text-emerald-200">
                   <p className="flex items-center gap-1.5 font-semibold">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Cam Kết An Toàn Co-Op (Không Lấy Mật Khẩu)
+                    {t(
+                      "Cam Kết An Toàn Co-Op (Không Lấy Mật Khẩu)",
+                      "Zero-Password Co-Op Safety"
+                    )}
                   </p>
                   <p className="mt-1 text-emerald-100/80">
-                    Tuyệt đối không gửi mật khẩu hay cookie tài khoản. Mọi phiên
-                    cày thuê đều kéo trực tiếp trong phòng VIP riêng.
+                    {t(
+                      "Tuyệt đối không gửi mật khẩu hay cookie tài khoản. Mọi phiên cày thuê đều kéo trực tiếp trong phòng VIP riêng.",
+                      "Never share passwords or cookies. All sessions run live in private VIP servers."
+                    )}
                   </p>
                 </div>
               )}
@@ -655,11 +696,10 @@ export function ProductDetailClient({
         </aside>
       </div>
 
-      {/* Sản phẩm liên quan */}
       {related.length > 0 && (
         <section className="mt-20">
           <h2 className="text-chrome font-display text-2xl font-bold">
-            Sản Phẩm Liên Quan
+            {t("Sản Phẩm Liên Quan", "Related Releases")}
           </h2>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((p, i) => (

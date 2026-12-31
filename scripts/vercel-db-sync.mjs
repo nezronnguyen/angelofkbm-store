@@ -55,16 +55,22 @@ async function main() {
   });
 
   try {
-    const productCount = await prisma.product.count();
-    if (productCount === 0) {
-      console.log("[vercel-db-sync] Empty database detected — running initial seed...");
+    // Check whether the database has EVER been initialized (SiteConfig or any User exists).
+    // Never re-seed demo products/categories if the admin intentionally deleted them!
+    const [existingConfig, userCount] = await Promise.all([
+      prisma.siteConfig.findUnique({ where: { id: "default" }, select: { id: true } }),
+      prisma.user.count(),
+    ]);
+
+    if (!existingConfig && userCount === 0) {
+      console.log("[vercel-db-sync] Brand-new empty database detected — running initial seed...");
       execSync("npx tsx prisma/seed.ts", {
         stdio: "inherit",
         env: { ...process.env, DATABASE_URL: directUrl },
       });
     } else {
       console.log(
-        `[vercel-db-sync] Database already initialized (${productCount} products) — preserving existing store data.`
+        "[vercel-db-sync] Database already initialized — preserving admin catalog & deletions (will NOT re-seed)."
       );
       // Ensure SiteConfig & bootstrap admin account exist without overwriting edits
       await prisma.siteConfig.upsert({

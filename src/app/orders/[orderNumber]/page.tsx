@@ -11,7 +11,8 @@ import {
 import { prisma, checkDatabaseConnection } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getPublicSiteConfig } from "@/lib/data/marketplace";
-import { formatCurrencyExact, formatDate } from "@/lib/utils";
+import { formatDateLocalized, formatMoney, tr } from "@/lib/i18n";
+import { getServerPreferences } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +30,13 @@ export default async function OrderConfirmationPage({
 
   const { orderNumber } = await params;
   const { email } = await searchParams;
-  const [user, siteConfig] = await Promise.all([
+  const [user, siteConfig, prefs] = await Promise.all([
     getAuthenticatedUser(),
     getPublicSiteConfig(),
+    getServerPreferences(),
   ]);
+  const { locale, currency } = prefs;
+  const t = (vi: string, en: string) => tr(locale, vi, en);
 
   let order = null;
   try {
@@ -55,17 +59,20 @@ export default async function OrderConfirmationPage({
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <h1 className="font-display text-2xl font-bold text-white">
-          Cần Đăng Nhập Để Xem Đơn Hàng
+          {t("Cần Đăng Nhập Để Xem Đơn Hàng", "Sign In Required")}
         </h1>
         <p className="mt-2 text-sm text-[#9A96A6]">
-          Thông tin đơn hàng được bảo mật. Vui lòng đăng nhập đúng tài khoản đã
-          đặt đơn <code>{orderNumber}</code>.
+          {t(
+            "Thông tin đơn hàng được bảo mật. Vui lòng đăng nhập đúng tài khoản đã đặt đơn ",
+            "Order details are private. Sign in with the account that placed "
+          )}
+          <code>{orderNumber}</code>.
         </p>
         <Link
           href={`/auth/signin?callbackUrl=/orders/${encodeURIComponent(orderNumber)}`}
           className="btn-crimson-glow mt-6 inline-flex rounded-xl px-5 py-3 text-sm font-semibold text-white"
         >
-          Đăng Nhập
+          {t("Đăng Nhập", "Sign In")}
         </Link>
       </div>
     );
@@ -89,7 +96,7 @@ export default async function OrderConfirmationPage({
             )}
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#9A96A6]">
-                Xác Nhận Đơn Hàng
+                {t("Xác Nhận Đơn Hàng", "Order Confirmation")}
               </p>
               <h1 className="font-display text-2xl font-bold text-white">
                 {order.orderNumber}
@@ -104,34 +111,56 @@ export default async function OrderConfirmationPage({
                 : "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35"
             }`}
           >
-            Thanh toán: {isPaid ? "ĐÃ THANH TOÁN" : "CHỜ XÁC NHẬN"}
+            {t("Thanh toán:", "Payment:")}{" "}
+            {isPaid
+              ? t("ĐÃ THANH TOÁN", "PAID")
+              : t("CHỜ XÁC NHẬN", "PENDING")}
           </span>
         </div>
 
         <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#060609] p-5 text-sm">
           {isPaid ? (
             <p className="text-emerald-300">
-              Thanh toán đã được xác nhận! Bạn có thể tải sản phẩm ngay trong
-              trang Tài Khoản hoặc nhận bàn giao tại Discord Ticket.
+              {t(
+                "Thanh toán đã được xác nhận! Bạn có thể tải sản phẩm ngay trong trang Tài Khoản hoặc nhận bàn giao tại Discord Ticket.",
+                "Payment verified! Access your downloads inside your User Dashboard or via Discord Ticket."
+              )}
             </p>
           ) : (
             <div className="space-y-2 text-[#D6D8E4]">
               <p className="font-semibold text-white">
-                Bước tiếp theo: Hoàn tất thanh toán &amp; xác nhận đơn
+                {t(
+                  "Bước tiếp theo: Hoàn tất thanh toán & xác nhận đơn",
+                  "Next Step: Complete Payment Verification"
+                )}
               </p>
               <p className="text-xs leading-relaxed text-[#9A96A6]">
-                Đơn hàng đang ở trạng thái <strong>CHỜ XÁC NHẬN</strong>. Hãy mở
-                Ticket Mua Hàng trên Discord và gửi mã đơn{" "}
-                <code className="text-white">{order.orderNumber}</code> hoặc
-                chuyển khoản theo thông tin bên dưới kèm đúng nội dung mã đơn.
+                {t(
+                  "Đơn hàng đang ở trạng thái CHỜ XÁC NHẬN. Hãy mở Ticket Mua Hàng trên Discord và gửi mã đơn ",
+                  "Your order is PENDING. Open a Discord Purchase Ticket with Order ID "
+                )}
+                <code className="text-white">{order.orderNumber}</code>{" "}
+                {t(
+                  "hoặc chuyển khoản theo thông tin bên dưới kèm đúng nội dung mã đơn.",
+                  "or transfer using the bank details below with your exact Order ID."
+                )}
               </p>
               {siteConfig.manualBankConfigured && (
                 <div className="mt-3 rounded-xl border border-white/10 bg-[#0E0C12] p-3 text-xs">
-                  <p>Ngân hàng: {siteConfig.manualBankName}</p>
-                  <p>Chủ tài khoản: {siteConfig.manualBankAccountName}</p>
-                  <p>Số tài khoản: {siteConfig.manualBankAccountNumber}</p>
+                  <p>
+                    {t("Ngân hàng:", "Bank:")} {siteConfig.manualBankName}
+                  </p>
+                  <p>
+                    {t("Chủ tài khoản:", "Account Holder:")}{" "}
+                    {siteConfig.manualBankAccountName}
+                  </p>
+                  <p>
+                    {t("Số tài khoản:", "Account Number:")}{" "}
+                    {siteConfig.manualBankAccountNumber}
+                  </p>
                   <p className="mt-1 text-[#FDA4AF]">
-                    Nội dung chuyển khoản: {order.orderNumber}
+                    {t("Nội dung chuyển khoản:", "Transfer Memo:")}{" "}
+                    {order.orderNumber}
                   </p>
                 </div>
               )}
@@ -141,7 +170,7 @@ export default async function OrderConfirmationPage({
 
         <div className="mt-6">
           <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#9A96A6]">
-            Danh Sách Sản Phẩm
+            {t("Danh Sách Sản Phẩm", "Order Items")}
           </h2>
           <ul className="mt-3 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-[#141118] px-4">
             {order.items.map((item) => (
@@ -151,19 +180,30 @@ export default async function OrderConfirmationPage({
               >
                 <div>
                   <p className="font-semibold text-white">{item.productName}</p>
-                  <p className="text-xs text-[#9A96A6]">SL: {item.quantity}</p>
+                  <p className="text-xs text-[#9A96A6]">
+                    {t("SL", "Qty")}: {item.quantity}
+                  </p>
                 </div>
                 <span className="font-semibold text-white">
-                  {formatCurrencyExact(item.unitPriceCents * item.quantity)}
+                  {formatMoney(
+                    item.unitPriceCents * item.quantity,
+                    currency,
+                    locale,
+                    { exact: true }
+                  )}
                 </span>
               </li>
             ))}
           </ul>
 
           <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-[#9A96A6]">
-            <span>Ngày đặt: {formatDate(order.createdAt)}</span>
+            <span>
+              {t("Ngày đặt:", "Placed:")}{" "}
+              {formatDateLocalized(order.createdAt, locale)}
+            </span>
             <span className="text-base font-bold text-white">
-              Tổng cộng: {formatCurrencyExact(order.totalCents)}
+              {t("Tổng cộng:", "Total:")}{" "}
+              {formatMoney(order.totalCents, currency, locale, { exact: true })}
             </span>
           </div>
         </div>
@@ -176,7 +216,7 @@ export default async function OrderConfirmationPage({
             className="btn-crimson-glow inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white"
           >
             <MessageSquare className="h-4 w-4" />
-            Xác Nhận Đơn Qua Discord Ticket
+            {t("Xác Nhận Đơn Qua Discord Ticket", "Verify via Discord Ticket")}
             <ArrowUpRight className="h-4 w-4" />
           </a>
           <Link
@@ -184,14 +224,16 @@ export default async function OrderConfirmationPage({
             className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#141118] px-5 py-3 text-sm font-semibold text-white hover:border-[#E11D48]"
           >
             <LayoutDashboard className="h-4 w-4 text-[#E11D48]" />
-            Về Trang Tài Khoản
+            {t("Về Trang Tài Khoản", "Go to Dashboard")}
           </Link>
         </div>
 
         <p className="mt-6 flex items-center gap-2 text-[11px] text-[#9A96A6]">
           <ShieldCheck className="h-4 w-4 text-[#E11D48]" />
-          Mọi giao dịch đều được xác minh tự động phía máy chủ bởi ANGELOFBKM
-          STUDIO.
+          {t(
+            "Mọi giao dịch đều được xác minh tự động phía máy chủ bởi ANGELOFBKM STUDIO.",
+            "All transactions are verified server-side by ANGELOFBKM STUDIO."
+          )}
         </p>
       </div>
     </div>

@@ -194,10 +194,29 @@ body {
   animation: pulseRing 2.2s ease-in-out infinite;
 }
 
+@keyframes studioMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-33.3333%, 0, 0);
+  }
+}
+
+.studio-marquee-track {
+  animation: studioMarquee 28s linear infinite;
+  will-change: transform;
+}
+
+.studio-marquee-track:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .crimson-orb-float,
   .crimson-orb-float-delayed,
-  .crimson-live-dot {
+  .crimson-live-dot,
+  .studio-marquee-track {
     animation: none;
   }
   .vault-card:hover,

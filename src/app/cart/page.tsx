@@ -10,7 +10,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
-import { formatPrice } from "@/lib/utils";
 
 export default function CartPage() {
   const {
@@ -19,6 +18,8 @@ export default function CartPage() {
     updateQuantity,
     removeFromCart,
     clearCart,
+    formatMoney,
+    t,
   } = useStore();
 
   return (
@@ -26,11 +27,13 @@ export default function CartPage() {
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-chrome font-display text-3xl font-bold">
-            Giỏ Hàng
+            {t("Giỏ Hàng", "Shopping Cart")}
           </h1>
           <p className="mt-1 text-sm text-[#9A96A6]">
-            Kiểm tra lại các sản phẩm đã chọn trước khi chuyển sang bước thanh
-            toán.
+            {t(
+              "Kiểm tra lại các sản phẩm đã chọn trước khi chuyển sang bước thanh toán.",
+              "Review your selected releases before proceeding to verified checkout."
+            )}
           </p>
         </div>
         {cart.length > 0 && (
@@ -39,7 +42,7 @@ export default function CartPage() {
             onClick={clearCart}
             className="text-xs font-semibold text-[#9A96A6] hover:text-red-400"
           >
-            Xóa toàn bộ giỏ
+            {t("Xóa toàn bộ giỏ", "Clear cart")}
           </button>
         )}
       </div>
@@ -48,17 +51,19 @@ export default function CartPage() {
         <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-white/[0.07] bg-[#0E0C12] px-6 py-20 text-center">
           <ShoppingBag className="h-10 w-10 text-[#9A96A6]" />
           <h2 className="mt-4 font-display text-xl font-bold text-white">
-            Giỏ hàng của bạn đang trống
+            {t("Giỏ hàng của bạn đang trống", "Your cart is empty")}
           </h2>
           <p className="mt-1.5 max-w-sm text-sm text-[#9A96A6]">
-            Khám phá kho tài nguyên FiveM, Minecraft Modpack, Discord Bot &amp;
-            Dịch vụ Cày Thuê uy tín.
+            {t(
+              "Khám phá kho tài nguyên FiveM, Minecraft Modpack, Discord Bot & Dịch vụ Cày Thuê uy tín.",
+              "Browse FiveM Scripts, Launchers, Minecraft Modpacks, Discord Bots & Boosting Services."
+            )}
           </p>
           <Link
             href="/store"
             className="btn-crimson-glow mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white"
           >
-            Khám Phá Gian Hàng
+            {t("Khám Phá Gian Hàng", "Browse Store")}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -121,10 +126,9 @@ export default function CartPage() {
 
                     <div className="flex items-center gap-4">
                       <span className="font-display text-lg font-bold text-white">
-                        {formatPrice(
-                          item.priceCents * item.quantity,
-                          item.isFree
-                        )}
+                        {formatMoney(item.priceCents * item.quantity, {
+                          isFree: item.isFree,
+                        })}
                       </span>
                       <button
                         type="button"
@@ -141,32 +145,39 @@ export default function CartPage() {
           </div>
 
           <aside className="lg:col-span-4">
-            <div className="sticky top-24 rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6">
+            <div className="sticky top-28 rounded-2xl border border-white/[0.08] bg-[#0E0C12] p-6">
               <h2 className="font-display text-lg font-bold text-white">
-                Tóm Tắt Đơn Hàng
+                {t("Tóm Tắt Đơn Hàng", "Order Summary")}
               </h2>
               <div className="mt-4 space-y-2.5 border-b border-white/[0.07] pb-4 text-sm">
                 <div className="flex justify-between text-[#9A96A6]">
                   <span>
-                    Sản phẩm ({cart.reduce((s, i) => s + i.quantity, 0)})
+                    {t("Sản phẩm", "Items")} (
+                    {cart.reduce((s, i) => s + i.quantity, 0)})
                   </span>
                   <span className="text-white">
-                    {formatPrice(cartSubtotalCents, cartSubtotalCents === 0)}
+                    {formatMoney(cartSubtotalCents, {
+                      isFree: cartSubtotalCents === 0,
+                      exact: true,
+                    })}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#9A96A6]">
-                  <span>Mã giảm giá</span>
+                  <span>{t("Mã giảm giá", "Promo code")}</span>
                   <span className="text-xs text-[#FDA4AF]">
-                    Nhập ở bước thanh toán
+                    {t("Nhập ở bước thanh toán", "Applied at checkout")}
                   </span>
                 </div>
               </div>
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-sm font-semibold text-white">
-                  Tổng tạm tính
+                  {t("Tổng tạm tính", "Subtotal")}
                 </span>
                 <span className="font-display text-2xl font-bold text-white">
-                  {formatPrice(cartSubtotalCents, cartSubtotalCents === 0)}
+                  {formatMoney(cartSubtotalCents, {
+                    isFree: cartSubtotalCents === 0,
+                    exact: true,
+                  })}
                 </span>
               </div>
 
@@ -174,14 +185,14 @@ export default function CartPage() {
                 href="/checkout"
                 className="btn-crimson-glow mt-6 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white"
               >
-                Tiến Hành Thanh Toán
+                {t("Tiến Hành Thanh Toán", "Proceed to Checkout")}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/store"
                 className="mt-3 block text-center text-xs font-medium text-[#9A96A6] hover:text-white"
               >
-                Tiếp tục xem sản phẩm
+                {t("Tiếp tục xem sản phẩm", "Continue shopping")}
               </Link>
             </div>
           </aside>

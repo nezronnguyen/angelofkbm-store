@@ -93,6 +93,27 @@ export async function DELETE(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
+  if (searchParams.get("scope") === "demo") {
+    try {
+      const demoCats = await prisma.category.findMany({
+        where: { id: { startsWith: "cat-" } },
+        select: { id: true },
+      });
+      let deletedCount = 0;
+      for (const c of demoCats) {
+        try {
+          await prisma.category.delete({ where: { id: c.id } });
+          deletedCount++;
+        } catch {
+          // Skip categories still holding products
+        }
+      }
+      return NextResponse.json({ deletedCount });
+    } catch (error) {
+      return dbErrorResponse(error, "Không thể xóa danh mục mẫu.");
+    }
+  }
+
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Thiếu mã danh mục." }, { status: 400 });
 

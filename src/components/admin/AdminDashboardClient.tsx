@@ -23,7 +23,8 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { cn, formatCurrencyExact, formatDate } from "@/lib/utils";
+import { formatDateLocalized } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { useStore } from "@/components/providers/StoreProvider";
 
 type AdminTab =
@@ -67,7 +68,7 @@ async function safeJson(res: Response) {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
-  const { notify } = useStore();
+  const { notify, formatMoney, locale } = useStore();
   const [tab, setTab] = useState<AdminTab>("overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +82,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
   const [discounts, setDiscounts] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [siteCfg, setSiteCfg] = useState<any>(null);
   const [integrations, setIntegrations] = useState<any>(null);
 
@@ -242,6 +244,8 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
   }
 
   async function deleteProduct(id: string) {
+    if (busyId === id) return;
+    setBusyId(id);
     try {
       const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
       const data = await safeJson(res);
@@ -249,10 +253,59 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
         notify(data.error || "Không thể xóa sản phẩm", "info");
         return;
       }
+      setProducts((prev) => prev.filter((p) => p.id !== id));
       notify(data.archived ? "Đã lưu trữ sản phẩm có đơn hàng" : "Đã xóa sản phẩm");
       loadAll();
     } catch {
       notify("Lỗi mạng khi xóa sản phẩm", "info");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function clearAllDemoProducts() {
+    if (!window.confirm("Xóa toàn bộ sản phẩm mẫu ban đầu khỏi cơ sở dữ liệu?")) {
+      return;
+    }
+    setBusyId("clear-demo-products");
+    try {
+      const res = await fetch("/api/admin/products?scope=demo", {
+        method: "DELETE",
+      });
+      const data = await safeJson(res);
+      if (!res.ok) {
+        notify(data.error || "Không thể xóa sản phẩm mẫu", "info");
+        return;
+      }
+      notify(`Đã xóa sạch ${data.deletedCount ?? 0} sản phẩm mẫu`);
+      loadAll();
+    } catch {
+      notify("Lỗi mạng khi xóa sản phẩm mẫu", "info");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function clearAllDemoCategories() {
+    if (!window.confirm("Xóa toàn bộ danh mục mẫu đang trống?")) {
+      return;
+    }
+    setBusyId("clear-demo-categories");
+    try {
+      const res = await fetch("/api/admin/categories?scope=demo", {
+        method: "DELETE",
+      });
+      const data = await safeJson(res);
+      if (!res.ok) {
+        notify(data.error || "Không thể xóa danh mục mẫu", "info");
+        return;
+      }
+      notify(`Đã xóa ${data.deletedCount ?? 0} danh mục mẫu trống`);
+      loadAll();
+    } catch {
+      notify("Lỗi mạng khi xóa danh mục mẫu", "info");
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -536,7 +589,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                 {[
                   {
                     label: "Doanh Thu Đã Duyệt",
-                    value: formatCurrencyExact(overview.stats.totalRevenueCents),
+                    value: formatMoney(overview.stats.totalRevenueCents, { exact: true }),
                   },
                   { label: "Tổng Đơn Hàng", value: overview.stats.totalOrders },
                   {
@@ -588,7 +641,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                           </div>
                           <div className="text-right">
                             <p className="font-bold text-white">
-                              {formatCurrencyExact(o.totalCents)}
+                              {formatMoney(o.totalCents, { exact: true })}
                             </p>
                             <p className="text-[11px] text-[#FDA4AF]">
                               {o.payment?.status || o.status}
@@ -636,18 +689,31 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
           {/* 2. SẢN PHẨM */}
           {tab === "products" && (
             <div className="space-y-5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold text-white">
                   Quản Lý Sản Phẩm ({products.length})
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowNewProduct((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#E11D48] px-4 py-2 text-xs font-semibold text-white hover:bg-[#BE123C]"
-                >
-                  <Plus className="h-4 w-4" />
-                  Thêm Sản Phẩm Mới
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {products.some((p) => String(p.id).startsWith("prod-")) && (
+                    <button
+                      type="button"
+                      disabled={busyId === "clear-demo-products"}
+                      onClick={clearAllDemoProducts}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Xóa Toàn Bộ SP Mẫu
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowNewProduct((v) => !v)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#E11D48] px-4 py-2 text-xs font-semibold text-white hover:bg-[#BE123C]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Thêm Sản Phẩm Mới
+                  </button>
+                </div>
               </div>
 
               {showNewProduct && (
@@ -800,7 +866,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                           {p.category?.name}
                         </td>
                         <td className="px-4 py-3 font-semibold text-white">
-                          {p.isFree ? "MIỄN PHÍ" : formatCurrencyExact(p.priceCents)}
+                          {formatMoney(p.priceCents, { isFree: p.isFree })}
                         </td>
                         <td className="px-4 py-3">
                           <span
@@ -829,9 +895,10 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                             </button>
                             <button
                               type="button"
+                              disabled={busyId === p.id}
                               onClick={() => deleteProduct(p.id)}
                               aria-label="Xóa sản phẩm"
-                              className="rounded-lg border border-red-500/25 bg-red-500/10 p-1.5 text-red-400 hover:bg-red-500/20"
+                              className="rounded-lg border border-red-500/25 bg-red-500/10 p-1.5 text-red-400 hover:bg-red-500/20 disabled:opacity-40"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -895,6 +962,19 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
               </form>
 
               <div className="space-y-2 lg:col-span-8">
+                {categories.some((c) => String(c.id).startsWith("cat-")) && (
+                  <div className="mb-3 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={busyId === "clear-demo-categories"}
+                      onClick={clearAllDemoCategories}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Xóa Danh Mục Mẫu Trống
+                    </button>
+                  </div>
+                )}
                 {categories.map((c) => (
                   <div
                     key={c.id}
@@ -943,12 +1023,12 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <div>
                           <p className="font-display text-base font-bold text-white">
-                            {o.orderNumber} — {formatCurrencyExact(o.totalCents)}
+                            {o.orderNumber} — {formatMoney(o.totalCents, { exact: true })}
                           </p>
                           <p className="text-xs text-[#9295A5]">
                             {o.customerName} ({o.customerEmail}) • Discord:{" "}
                             {o.discordUsername || "Chưa có"} •{" "}
-                            {formatDate(o.createdAt)}
+                            {formatDateLocalized(o.createdAt, locale)}
                           </p>
                           {o.payment?.transferReference && (
                             <p className="mt-1 text-xs text-[#FDA4AF]">
@@ -1026,14 +1106,14 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                           {o.payment.provider}
                         </td>
                         <td className="px-4 py-3 font-semibold text-white">
-                          {formatCurrencyExact(o.payment.amountCents)}
+                          {formatMoney(o.payment.amountCents, { exact: true })}
                         </td>
                         <td className="px-4 py-3 text-[#FDA4AF]">
                           {o.payment.status}
                         </td>
                         <td className="px-4 py-3 text-[#9295A5]">
                           {o.payment.verifiedAt
-                            ? formatDate(o.payment.verifiedAt)
+                            ? formatDateLocalized(o.payment.verifiedAt, locale)
                             : "Chờ xác nhận"}
                         </td>
                       </tr>
@@ -1249,7 +1329,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                       <span className="ml-2 text-[#FDA4AF]">
                         {d.type === "PERCENTAGE"
                           ? `Giảm ${d.value}%`
-                          : `Giảm ${formatCurrencyExact(d.value)}`}
+                          : `Giảm ${formatMoney(d.value, { exact: true })}`}
                       </span>
                       <p className="text-[11px] text-[#9295A5]">
                         Đã dùng {d.usedCount} lượt

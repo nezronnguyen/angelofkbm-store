@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { ProductCard } from "@/components/marketplace/ProductCard";
+import { useStore } from "@/components/providers/StoreProvider";
 import { cn } from "@/lib/utils";
 import type { CategoryDTO, ProductDTO } from "@/types/marketplace";
 
@@ -33,11 +34,12 @@ export function MarketplaceExplorer({
   products,
   categories,
   frameworkOptions = [],
-  frameworkLabel = "Framework / Compatibility",
+  frameworkLabel,
   initialSearch = "",
   initialCategory = "all",
   accentNote,
 }: MarketplaceExplorerProps) {
+  const { formatMoney, t } = useStore();
   const [search, setSearch] = useState(initialSearch);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedFramework, setSelectedFramework] = useState("all");
@@ -48,6 +50,9 @@ export function MarketplaceExplorer({
     "newest" | "popular" | "rating" | "price_asc" | "price_desc"
   >("newest");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const resolvedFrameworkLabel =
+    frameworkLabel || t("Framework / Tương thích", "Framework / Compatibility");
 
   const filtered = useMemo(() => {
     let list = [...products];
@@ -90,7 +95,7 @@ export function MarketplaceExplorer({
           p.name.toLowerCase().includes(q) ||
           p.shortDescription.toLowerCase().includes(q) ||
           p.categoryName.toLowerCase().includes(q) ||
-          p.tags.some((t) => t.toLowerCase().includes(q)) ||
+          p.tags.some((tag) => tag.toLowerCase().includes(q)) ||
           p.frameworks.some((f) => f.toLowerCase().includes(q))
       );
     }
@@ -153,7 +158,7 @@ export function MarketplaceExplorer({
     <div className="space-y-6">
       <div>
         <label className="text-xs font-semibold uppercase tracking-wider text-[#9A96A6]">
-          Tìm Kiếm Sản Phẩm
+          {t("Tìm Kiếm Sản Phẩm", "Search Products")}
         </label>
         <div className="relative mt-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A96A6]" />
@@ -161,7 +166,7 @@ export function MarketplaceExplorer({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Lọc theo tên, từ khóa..."
+            placeholder={t("Lọc theo tên, từ khóa...", "Filter by name, tag...")}
             className="h-10 w-full rounded-xl border border-white/10 bg-[#060609] pl-9 pr-3 text-xs text-white placeholder-[#9A96A6] focus:border-[#E11D48] focus:outline-none"
           />
         </div>
@@ -170,7 +175,7 @@ export function MarketplaceExplorer({
       {categories.length > 0 && (
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9A96A6]">
-            Danh Mục
+            {t("Danh Mục", "Categories")}
           </p>
           <div className="mt-2.5 space-y-1">
             <button
@@ -183,7 +188,7 @@ export function MarketplaceExplorer({
                   : "text-[#9A96A6] hover:bg-white/[0.04] hover:text-white"
               )}
             >
-              <span>Tất Cả Danh Mục</span>
+              <span>{t("Tất Cả Danh Mục", "All Categories")}</span>
               <span className="text-[11px] opacity-75">{products.length}</span>
             </button>
             {categories.map((cat) => {
@@ -212,11 +217,10 @@ export function MarketplaceExplorer({
         </div>
       )}
 
-      {/* Framework / Compatibility Filter */}
       {frameworkOptions.length > 0 && (
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9295A5]">
-            {frameworkLabel}
+            {resolvedFrameworkLabel}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             <button
@@ -229,7 +233,7 @@ export function MarketplaceExplorer({
                   : "border border-white/10 bg-[#060609] text-[#9295A5] hover:text-white"
               )}
             >
-              Tất cả
+              {t("Tất cả", "All")}
             </button>
             {frameworkOptions.map((fw) => (
               <button
@@ -254,14 +258,14 @@ export function MarketplaceExplorer({
 
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-[#9A96A6]">
-          Mức Giá
+          {t("Mức Giá", "Pricing")}
         </p>
         <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-[#060609] p-1">
           {(
             [
-              { id: "all", label: "Tất cả" },
-              { id: "paid", label: "Trả phí" },
-              { id: "free", label: "Miễn phí" },
+              { id: "all", label: t("Tất cả", "All") },
+              { id: "paid", label: t("Trả phí", "Paid") },
+              { id: "free", label: t("Miễn phí", "Free") },
             ] as const
           ).map((mode) => (
             <button
@@ -284,10 +288,12 @@ export function MarketplaceExplorer({
       <div>
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold uppercase tracking-wider text-[#9A96A6]">
-            Giá Tối Đa
+            {t("Giá Tối Đa", "Max Price")}
           </span>
           <span className="font-semibold text-white">
-            {maxPriceDollars >= 300 ? "Tất cả" : `$${maxPriceDollars}`}
+            {maxPriceDollars >= 300
+              ? t("Tất cả", "Any")
+              : formatMoney(maxPriceDollars * 100)}
           </span>
         </div>
         <input
@@ -303,7 +309,7 @@ export function MarketplaceExplorer({
 
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-[#9A96A6]">
-          Đánh Giá Tối Thiểu
+          {t("Đánh Giá Tối Thiểu", "Minimum Rating")}
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {[0, 4, 4.5, 4.8].map((val) => (
@@ -319,7 +325,7 @@ export function MarketplaceExplorer({
               )}
             >
               {val === 0 ? (
-                "Tất cả"
+                t("Tất cả", "Any")
               ) : (
                 <>
                   <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
@@ -338,7 +344,7 @@ export function MarketplaceExplorer({
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#141118] py-2.5 text-xs font-semibold text-[#E5E0EC] transition hover:border-[#E11D48]/50 hover:text-white"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Đặt Lại Bộ Lọc
+          {t("Đặt Lại Bộ Lọc", "Reset Filters")}
         </button>
       )}
     </div>
@@ -363,11 +369,11 @@ export function MarketplaceExplorer({
 
       <div className="flex flex-col gap-8 lg:flex-row">
         <aside className="hidden w-72 shrink-0 lg:block">
-          <div className="sticky top-24 rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-5">
+          <div className="sticky top-28 rounded-2xl border border-white/[0.07] bg-[#0E0C12] p-5">
             <div className="mb-5 flex items-center gap-2 border-b border-white/[0.07] pb-3">
               <SlidersHorizontal className="h-4 w-4 text-[#FF1E42]" />
               <h2 className="font-display text-sm font-bold text-white">
-                Bộ Lọc Sản Phẩm
+                {t("Bộ Lọc Sản Phẩm", "Filter Releases")}
               </h2>
             </div>
             {sidebarContent}
@@ -383,14 +389,14 @@ export function MarketplaceExplorer({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#141118] px-3 py-2 text-xs font-semibold text-white lg:hidden"
               >
                 <Filter className="h-3.5 w-3.5 text-[#FF1E42]" />
-                Bộ lọc
+                {t("Bộ lọc", "Filters")}
               </button>
               <p className="text-xs text-[#9A96A6]">
-                Đang hiển thị{" "}
+                {t("Đang hiển thị", "Showing")}{" "}
                 <span className="font-semibold text-white">
                   {filtered.length}
                 </span>{" "}
-                sản phẩm
+                {t("sản phẩm", "items")}
               </p>
             </div>
 
@@ -399,21 +405,19 @@ export function MarketplaceExplorer({
                 htmlFor="catalog-sort"
                 className="hidden text-xs text-[#9A96A6] sm:inline"
               >
-                Sắp xếp:
+                {t("Sắp xếp:", "Sort:")}
               </label>
               <select
                 id="catalog-sort"
                 value={sort}
-                onChange={(e) =>
-                  setSort(e.target.value as typeof sort)
-                }
+                onChange={(e) => setSort(e.target.value as typeof sort)}
                 className="rounded-xl border border-white/10 bg-[#060609] px-3 py-2 text-xs font-medium text-white focus:border-[#E11D48] focus:outline-none"
               >
-                <option value="newest">Mới nhất</option>
-                <option value="popular">Phổ biến nhất</option>
-                <option value="rating">Đánh giá cao nhất</option>
-                <option value="price_asc">Giá: Thấp đến Cao</option>
-                <option value="price_desc">Giá: Cao đến Thấp</option>
+                <option value="newest">{t("Mới nhất", "Newest")}</option>
+                <option value="popular">{t("Phổ biến nhất", "Most Popular")}</option>
+                <option value="rating">{t("Đánh giá cao nhất", "Highest Rated")}</option>
+                <option value="price_asc">{t("Giá: Thấp đến Cao", "Price: Low to High")}</option>
+                <option value="price_desc">{t("Giá: Cao đến Thấp", "Price: High to Low")}</option>
               </select>
             </div>
           </div>
@@ -430,11 +434,13 @@ export function MarketplaceExplorer({
                 <Search className="h-5 w-5 text-[#9A96A6]" />
               </div>
               <h3 className="font-display text-lg font-semibold text-white">
-                Không tìm thấy sản phẩm phù hợp
+                {t("Không tìm thấy sản phẩm phù hợp", "No matching releases found")}
               </h3>
               <p className="mt-1.5 max-w-md text-sm text-[#9A96A6]">
-                Thử mở rộng bộ lọc danh mục, mức giá — hoặc đặt làm riêng tại
-                mục Dịch Vụ của ANGELOFBKM STUDIO.
+                {t(
+                  "Thử mở rộng bộ lọc danh mục, mức giá — hoặc đặt làm riêng tại mục Dịch Vụ của ANGELOFBKM STUDIO.",
+                  "Try broadening your category or price filters — or commission a custom build in Services."
+                )}
               </p>
               <button
                 type="button"
@@ -442,7 +448,7 @@ export function MarketplaceExplorer({
                 className="btn-crimson-glow mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
               >
                 <RotateCcw className="h-4 w-4" />
-                Xóa Toàn Bộ Bộ Lọc
+                {t("Xóa Toàn Bộ Bộ Lọc", "Clear All Filters")}
               </button>
             </div>
           )}
@@ -458,7 +464,7 @@ export function MarketplaceExplorer({
           <div className="h-full w-80 max-w-[85vw] overflow-y-auto border-l border-white/10 bg-[#0E0C12] p-5 shadow-2xl">
             <div className="mb-5 flex items-center justify-between border-b border-white/[0.07] pb-3">
               <span className="font-display text-sm font-bold text-white">
-                Bộ Lọc Gian Hàng
+                {t("Bộ Lọc Gian Hàng", "Store Filters")}
               </span>
               <button
                 type="button"

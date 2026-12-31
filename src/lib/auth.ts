@@ -66,8 +66,31 @@ if (isDiscordOAuthConfigured()) {
     Discord({
       clientId: process.env.DISCORD_CLIENT_ID!,
       clientSecret: process.env.DISCORD_CLIENT_SECRET!,
-      allowDangerousEmailAccountLinking: false,
+      // Discord now sends RFC 9207 `iss=https://discord.com` on OAuth2 callbacks;
+      // without setting `issuer`, Auth.js v5 beta defaults to "https://authjs.dev" and rejects the callback.
+      issuer: "https://discord.com",
+      allowDangerousEmailAccountLinking: true,
       authorization: { params: { scope: "identify email" } },
+      profile(profile) {
+        let imageUrl: string;
+        if (!profile.avatar) {
+          const defaultAvatarNumber =
+            profile.discriminator === "0"
+              ? Number(BigInt(profile.id) >> BigInt(22)) % 6
+              : parseInt(profile.discriminator || "0", 10) % 5;
+          imageUrl = `https://cdn.discordapp.com/embed/avatars/${defaultAvatarNumber}.png`;
+        } else {
+          const format = profile.avatar.startsWith("a_") ? "gif" : "png";
+          imageUrl = `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.${format}`;
+        }
+
+        return {
+          id: profile.id,
+          name: profile.global_name ?? profile.username,
+          email: profile.email || `${profile.id}@discord.angelofbkm.local`,
+          image: imageUrl,
+        };
+      },
     })
   );
 }
@@ -91,7 +114,7 @@ const config: NextAuthConfig = {
   },
   providers,
   callbacks: {
-    async signIn({ user }) {
+    async signIn({ user, account, profile }) {
       if (!isDatabaseConfigured()) return false;
 
       if (user.email) {
@@ -101,6 +124,14 @@ const config: NextAuthConfig = {
             select: { id: true, suspended: true },
           });
           if (existing?.suspended) return false;
+          // Prevent linking an unverified Discord email onto an existing account
+          if (
+            existing &&
+            account?.provider === "discord" &&
+            (profile as { verified?: boolean } | undefined)?.verified === false
+          ) {
+            return false;
+          }
         } catch {
           return false;
         }

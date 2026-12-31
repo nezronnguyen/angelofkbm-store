@@ -214,87 +214,85 @@ export async function getProducts(
         orderBy: { createdAt: "desc" },
       });
 
-      if (dbProducts.length > 0) {
-        let mapped = dbProducts.map(mapDbProductToDTO);
+      let mapped = dbProducts.map(mapDbProductToDTO);
 
-        if (filters.category && filters.category !== "all") {
-          const c = filters.category.toLowerCase();
-          mapped = mapped.filter(
-            (p) =>
-              p.categorySlug.toLowerCase() === c ||
-              p.categoryName.toLowerCase() === c ||
-              p.categoryId === filters.category
-          );
-        }
-        if (filters.search?.trim()) {
-          const q = filters.search.trim().toLowerCase();
-          mapped = mapped.filter(
-            (p) =>
-              p.name.toLowerCase().includes(q) ||
-              p.shortDescription.toLowerCase().includes(q) ||
-              p.categoryName.toLowerCase().includes(q) ||
-              p.tags.some((t) => t.toLowerCase().includes(q)) ||
-              p.frameworks.some((f) => f.toLowerCase().includes(q))
-          );
-        }
-        if (filters.framework && filters.framework !== "all") {
-          const fw = filters.framework.toLowerCase();
-          mapped = mapped.filter(
-            (p) =>
-              p.frameworks.some((f) => f.toLowerCase() === fw) ||
-              p.compatibility.some((c) => c.toLowerCase().includes(fw))
-          );
-        }
-        if (filters.compatibility && filters.compatibility !== "all") {
-          const comp = filters.compatibility.toLowerCase();
-          mapped = mapped.filter(
-            (p) =>
-              p.compatibility.some((c) => c.toLowerCase().includes(comp)) ||
-              p.frameworks.some((f) => f.toLowerCase() === comp)
-          );
-        }
-        if (filters.pricing === "free") {
-          mapped = mapped.filter((p) => p.isFree || p.priceCents === 0);
-        } else if (filters.pricing === "paid") {
-          mapped = mapped.filter((p) => !p.isFree && p.priceCents > 0);
-        }
-        if (typeof filters.minRating === "number" && filters.minRating > 0) {
-          mapped = mapped.filter((p) => p.ratingAvg >= filters.minRating!);
-        }
-        if (
-          typeof filters.maxPriceCents === "number" &&
-          filters.maxPriceCents >= 0
-        ) {
-          mapped = mapped.filter((p) => p.priceCents <= filters.maxPriceCents!);
-        }
-
-        switch (filters.sort) {
-          case "popular":
-            mapped.sort(
-              (a, b) =>
-                b.salesCount + b.downloadCount - (a.salesCount + a.downloadCount)
-            );
-            break;
-          case "price_asc":
-            mapped.sort((a, b) => a.priceCents - b.priceCents);
-            break;
-          case "price_desc":
-            mapped.sort((a, b) => b.priceCents - a.priceCents);
-            break;
-          case "rating":
-            mapped.sort(
-              (a, b) => b.ratingAvg - a.ratingAvg || b.ratingCount - a.ratingCount
-            );
-            break;
-          case "newest":
-          default:
-            mapped.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-            break;
-        }
-        return mapped;
+      if (filters.category && filters.category !== "all") {
+        const c = filters.category.toLowerCase();
+        mapped = mapped.filter(
+          (p) =>
+            p.categorySlug.toLowerCase() === c ||
+            p.categoryName.toLowerCase() === c ||
+            p.categoryId === filters.category
+        );
       }
+      if (filters.search?.trim()) {
+        const q = filters.search.trim().toLowerCase();
+        mapped = mapped.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.shortDescription.toLowerCase().includes(q) ||
+            p.categoryName.toLowerCase().includes(q) ||
+            p.tags.some((t) => t.toLowerCase().includes(q)) ||
+            p.frameworks.some((f) => f.toLowerCase().includes(q))
+        );
+      }
+      if (filters.framework && filters.framework !== "all") {
+        const fw = filters.framework.toLowerCase();
+        mapped = mapped.filter(
+          (p) =>
+            p.frameworks.some((f) => f.toLowerCase() === fw) ||
+            p.compatibility.some((c) => c.toLowerCase().includes(fw))
+        );
+      }
+      if (filters.compatibility && filters.compatibility !== "all") {
+        const comp = filters.compatibility.toLowerCase();
+        mapped = mapped.filter(
+          (p) =>
+            p.compatibility.some((c) => c.toLowerCase().includes(comp)) ||
+            p.frameworks.some((f) => f.toLowerCase() === comp)
+        );
+      }
+      if (filters.pricing === "free") {
+        mapped = mapped.filter((p) => p.isFree || p.priceCents === 0);
+      } else if (filters.pricing === "paid") {
+        mapped = mapped.filter((p) => !p.isFree && p.priceCents > 0);
+      }
+      if (typeof filters.minRating === "number" && filters.minRating > 0) {
+        mapped = mapped.filter((p) => p.ratingAvg >= filters.minRating!);
+      }
+      if (
+        typeof filters.maxPriceCents === "number" &&
+        filters.maxPriceCents >= 0
+      ) {
+        mapped = mapped.filter((p) => p.priceCents <= filters.maxPriceCents!);
+      }
+
+      switch (filters.sort) {
+        case "popular":
+          mapped.sort(
+            (a, b) =>
+              b.salesCount + b.downloadCount - (a.salesCount + a.downloadCount)
+          );
+          break;
+        case "price_asc":
+          mapped.sort((a, b) => a.priceCents - b.priceCents);
+          break;
+        case "price_desc":
+          mapped.sort((a, b) => b.priceCents - a.priceCents);
+          break;
+        case "rating":
+          mapped.sort(
+            (a, b) => b.ratingAvg - a.ratingAvg || b.ratingCount - a.ratingCount
+          );
+          break;
+        case "newest":
+        default:
+          mapped.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+          break;
+      }
+      return mapped;
     } catch {
-      // Fall back to curated catalog when PostgreSQL is unreachable
+      // Fall back to curated catalog only when PostgreSQL is unreachable
     }
   }
 
@@ -319,8 +317,9 @@ export async function getProductBySlug(
       if (dbProduct && dbProduct.status === "PUBLISHED") {
         return mapDbProductToDTO(dbProduct);
       }
+      return null;
     } catch {
-      // Fallback
+      // Fallback only when PostgreSQL is unreachable
     }
   }
 
@@ -360,20 +359,18 @@ export async function getCategories(
           },
         },
       });
-      if (dbCats.length > 0) {
-        return dbCats.map((c) => ({
-          id: c.id,
-          name: c.name,
-          slug: c.slug,
-          marketplace: c.marketplace as MarketplaceSectionKey,
-          description: c.description,
-          icon: c.icon,
-          sortOrder: c.sortOrder,
-          productCount: c._count.products,
-        }));
-      }
+      return dbCats.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        marketplace: c.marketplace as MarketplaceSectionKey,
+        description: c.description,
+        icon: c.icon,
+        sortOrder: c.sortOrder,
+        productCount: c._count.products,
+      }));
     } catch {
-      // Fallback
+      // Fallback only when PostgreSQL is unreachable
     }
   }
 
@@ -396,22 +393,20 @@ export async function getFeaturedReviews(limit = 6): Promise<
         orderBy: { createdAt: "desc" },
         take: limit,
       });
-      if (rows.length > 0) {
-        return rows.map((r) => ({
-          id: r.id,
-          productId: r.productId,
-          authorName: r.authorName,
-          rating: r.rating,
-          title: r.title,
-          comment: r.comment,
-          isVerifiedPurchase: r.isVerifiedPurchase,
-          createdAt: r.createdAt.toISOString(),
-          productName: r.product.name,
-          productSlug: r.product.slug,
-        }));
-      }
+      return rows.map((r) => ({
+        id: r.id,
+        productId: r.productId,
+        authorName: r.authorName,
+        rating: r.rating,
+        title: r.title,
+        comment: r.comment,
+        isVerifiedPurchase: r.isVerifiedPurchase,
+        createdAt: r.createdAt.toISOString(),
+        productName: r.product.name,
+        productSlug: r.product.slug,
+      }));
     } catch {
-      // Fallback
+      // Fallback only when PostgreSQL is unreachable
     }
   }
 

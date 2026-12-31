@@ -12,7 +12,6 @@ import {
   X,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
-import { formatPrice } from "@/lib/utils";
 
 export function CartDrawer() {
   const {
@@ -23,6 +22,8 @@ export function CartDrawer() {
     setCartOpen,
     updateQuantity,
     removeFromCart,
+    formatMoney,
+    t,
   } = useStore();
 
   return (
@@ -41,14 +42,14 @@ export function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 280 }}
-            aria-label="Giỏ hàng"
+            aria-label={t("Giỏ hàng", "Shopping cart")}
             className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0E0C12] shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-white/[0.07] px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <ShoppingBag className="h-5 w-5 text-[#FF1E42]" />
                 <h2 className="font-display text-base font-bold text-white">
-                  Giỏ Hàng Của Bạn
+                  {t("Giỏ Hàng Của Bạn", "Your Cart")}
                 </h2>
                 <span className="rounded-full bg-[#E11D48]/20 px-2 py-0.5 text-xs font-semibold text-[#FDA4AF]">
                   {cartCount}
@@ -57,7 +58,7 @@ export function CartDrawer() {
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
-                aria-label="Đóng giỏ hàng"
+                aria-label={t("Đóng giỏ hàng", "Close cart")}
                 className="rounded-lg p-1.5 text-[#9A96A6] transition hover:bg-white/5 hover:text-white"
               >
                 <X className="h-5 w-5" />
@@ -71,18 +72,20 @@ export function CartDrawer() {
                     <ShoppingBag className="h-6 w-6 text-[#9A96A6]" />
                   </div>
                   <p className="font-display text-base font-semibold text-white">
-                    Giỏ hàng đang trống
+                    {t("Giỏ hàng đang trống", "Your cart is empty")}
                   </p>
                   <p className="mt-1 max-w-xs text-sm text-[#9A96A6]">
-                    Khám phá kho FiveM Launcher, Scripts, Minecraft Modpack,
-                    Discord Bot &amp; Dịch vụ Cày Thuê.
+                    {t(
+                      "Khám phá kho FiveM Launcher, Scripts, Minecraft Modpack, Discord Bot & Dịch vụ Cày Thuê.",
+                      "Explore FiveM Launchers, Scripts, Minecraft Modpacks, Discord Bots & Boosting Services."
+                    )}
                   </p>
                   <Link
                     href="/store"
                     onClick={() => setCartOpen(false)}
                     className="btn-crimson-glow mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
                   >
-                    Xem Gian Hàng
+                    {t("Xem Gian Hàng", "Browse Store")}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
@@ -118,7 +121,7 @@ export function CartDrawer() {
                           <button
                             type="button"
                             onClick={() => removeFromCart(item.productId)}
-                            aria-label={`Xóa ${item.name}`}
+                            aria-label={t(`Xóa ${item.name}`, `Remove ${item.name}`)}
                             className="text-[#9A96A6] transition hover:text-red-400"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -131,7 +134,7 @@ export function CartDrawer() {
                           <div className="inline-flex items-center rounded-lg border border-white/10 bg-[#0E0C12]">
                             <button
                               type="button"
-                              aria-label="Giảm số lượng"
+                              aria-label={t("Giảm số lượng", "Decrease quantity")}
                               onClick={() =>
                                 updateQuantity(
                                   item.productId,
@@ -147,7 +150,7 @@ export function CartDrawer() {
                             </span>
                             <button
                               type="button"
-                              aria-label="Tăng số lượng"
+                              aria-label={t("Tăng số lượng", "Increase quantity")}
                               onClick={() =>
                                 updateQuantity(
                                   item.productId,
@@ -160,10 +163,9 @@ export function CartDrawer() {
                             </button>
                           </div>
                           <span className="text-sm font-bold text-white">
-                            {formatPrice(
-                              item.priceCents * item.quantity,
-                              item.isFree
-                            )}
+                            {formatMoney(item.priceCents * item.quantity, {
+                              isFree: item.isFree,
+                            })}
                           </span>
                         </div>
                       </div>
@@ -176,14 +178,21 @@ export function CartDrawer() {
             {cart.length > 0 && (
               <div className="border-t border-white/[0.07] bg-[#0A080E] px-6 py-5">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#9A96A6]">Tạm tính</span>
+                  <span className="text-[#9A96A6]">
+                    {t("Tạm tính", "Subtotal")}
+                  </span>
                   <span className="font-display text-lg font-bold text-white">
-                    {formatPrice(cartSubtotalCents, cartSubtotalCents === 0)}
+                    {formatMoney(cartSubtotalCents, {
+                      isFree: cartSubtotalCents === 0,
+                      exact: true,
+                    })}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-[#9A96A6]">
-                  Mã giảm giá &amp; phương thức thanh toán áp dụng tại bước
-                  thanh toán.
+                  {t(
+                    "Mã giảm giá & phương thức thanh toán áp dụng tại bước thanh toán.",
+                    "Promo codes & payment options are applied at checkout."
+                  )}
                 </p>
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
                   <Link
@@ -191,14 +200,14 @@ export function CartDrawer() {
                     onClick={() => setCartOpen(false)}
                     className="flex items-center justify-center rounded-xl border border-white/10 bg-[#141118] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#E11D48]/50"
                   >
-                    Xem Giỏ Hàng
+                    {t("Xem Giỏ Hàng", "View Cart")}
                   </Link>
                   <Link
                     href="/checkout"
                     onClick={() => setCartOpen(false)}
                     className="btn-crimson-glow flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
                   >
-                    Thanh Toán
+                    {t("Thanh Toán", "Checkout")}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>

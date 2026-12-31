@@ -6,6 +6,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { getPublicSiteConfig } from "@/lib/data/marketplace";
+import { getServerPreferences } from "@/lib/i18n-server";
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
@@ -97,15 +98,22 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const siteConfig = await getPublicSiteConfig();
+  const [siteConfig, prefs] = await Promise.all([
+    getPublicSiteConfig(),
+    getServerPreferences(),
+  ]);
 
   return (
     <html
-      lang="vi"
+      lang={prefs.locale}
       className={`${inter.variable} ${beVietnamPro.variable} dark`}
     >
       <body className="min-h-screen bg-[#060609] text-white antialiased selection:bg-[#E11D48]/40 selection:text-white">
-        <StoreProvider siteConfig={siteConfig}>
+        <StoreProvider
+          siteConfig={siteConfig}
+          initialLocale={prefs.locale}
+          initialCurrency={prefs.currency}
+        >
           <div className="flex min-h-screen flex-col">
             <Navbar />
             <main className="flex-1">{children}</main>

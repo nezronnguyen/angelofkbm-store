@@ -11,29 +11,32 @@ import {
   ShieldCheck,
   Ticket,
 } from "lucide-react";
-import {
-  getProducts,
-  getPublicSiteConfig,
-} from "@/lib/data/marketplace";
+import { getProducts, getPublicSiteConfig } from "@/lib/data/marketplace";
 import { ProductCard } from "@/components/marketplace/ProductCard";
 import {
   CrimsonAmbientBackdrop,
+  RevealIn,
+  ScrollScaleCard,
   StudioTiltCard,
 } from "@/components/ui/StudioEffects";
+import { tr } from "@/lib/i18n";
+import { getServerPreferences } from "@/lib/i18n-server";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Discord Store — Sản Phẩm Độc Quyền & Thanh Toán Ticket",
+  title: "Discord Store — Sản Phẩm Độc Quyền & Ticket VIP",
   description:
     "Khám phá sản phẩm độc quyền Discord, Discord Bot quản lý Store, ưu đãi thành viên VIP và quy trình mua hàng qua Ticket ANGELOFBKM STUDIO.",
 };
 
 export default async function DiscordStorePage() {
-  const [allProducts, siteConfig] = await Promise.all([
+  const [allProducts, siteConfig, prefs] = await Promise.all([
     getProducts({ sort: "popular" }),
     getPublicSiteConfig(),
+    getServerPreferences(),
   ]);
+  const t = (vi: string, en: string) => tr(prefs.locale, vi, en);
 
   const discordExclusives = allProducts.filter(
     (p) => p.marketplace === "DISCORD_STORE" || p.isDiscordExclusive
@@ -43,8 +46,8 @@ export default async function DiscordStorePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Banner Discord Store */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#E11D48]/40 bg-[#0E0C12] p-8 sm:p-10">
+      <ScrollScaleCard>
+        <section className="relative overflow-hidden rounded-3xl border border-[#E11D48]/40 bg-[#0E0C12] p-8 sm:p-10">
         <div className="vault-grid-bg pointer-events-none absolute inset-0 opacity-50" />
         <CrimsonAmbientBackdrop />
         <div className="relative grid items-center gap-8 lg:grid-cols-12">
@@ -54,12 +57,16 @@ export default async function DiscordStorePage() {
               ANGELOFBKM STUDIO • Discord Store
             </span>
             <h1 className="text-chrome mt-4 font-display text-3xl font-bold sm:text-4xl">
-              Gian Hàng Discord Độc Quyền &amp; Ticket VIP 24/24
+              {t(
+                "Gian Hàng Discord Độc Quyền & Ticket VIP 24/24",
+                "Exclusive Discord Store & 24/7 VIP Tickets"
+              )}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#B8B4C4]">
-              Sở hữu các gói tài nguyên độc quyền trên Discord, đồng bộ Role
-              Khách Hàng tự động, thanh toán VietQR qua Ticket VIP và nhận hỗ
-              trợ kỹ thuật ưu tiên từ đội ngũ ANGELOFBKM STUDIO.
+              {t(
+                "Sở hữu các gói tài nguyên độc quyền trên Discord, đồng bộ Role Khách Hàng tự động, thanh toán VietQR qua Ticket VIP và nhận hỗ trợ kỹ thuật ưu tiên từ đội ngũ ANGELOFBKM STUDIO.",
+                "Access Discord-exclusive packs, automatic Customer Role sync, instant VietQR ticket billing, and priority technical support."
+              )}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
@@ -69,7 +76,7 @@ export default async function DiscordStorePage() {
                 className="btn-crimson-glow inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white"
               >
                 <Ticket className="h-4 w-4" />
-                Mở Ticket Mua Hàng
+                {t("Mở Ticket Mua Hàng", "Open Purchase Ticket")}
                 <ArrowUpRight className="h-4 w-4" />
               </a>
               <a
@@ -79,7 +86,7 @@ export default async function DiscordStorePage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#141118] px-5 py-3 text-sm font-semibold text-white transition hover:border-[#E11D48]"
               >
                 <MessageSquare className="h-4 w-4 text-[#FF1E42]" />
-                Vào Cộng Đồng Discord
+                {t("Vào Cộng Đồng Discord", "Join Discord Community")}
               </a>
             </div>
           </div>
@@ -89,7 +96,7 @@ export default async function DiscordStorePage() {
               <div className="relative aspect-[16/8] w-full overflow-hidden rounded-xl bg-[#060609]">
                 <Image
                   src="/branding/ticket-banner.png"
-                  alt="Thẻ VIP Ticket ANGELOFBKM STUDIO"
+                  alt="ANGELOFBKM STUDIO VIP Ticket"
                   fill
                   sizes="(max-width: 1024px) 100vw, 48vw"
                   className="object-cover"
@@ -100,48 +107,65 @@ export default async function DiscordStorePage() {
             <div className="rounded-2xl border border-white/10 bg-[#060609]/85 p-5 backdrop-blur-md">
               <h2 className="flex items-center gap-2 font-display text-sm font-bold text-white">
                 <Bot className="h-4 w-4 text-[#FF1E42]" />
-                Hướng Dẫn Mua Hàng Qua Discord Ticket
+                {t(
+                  "Hướng Dẫn Mua Hàng Qua Discord Ticket",
+                  "How Discord Ticket Checkout Works"
+                )}
               </h2>
               <ol className="mt-3 space-y-2 text-xs text-[#B8B4C4]">
                 <li className="flex gap-2.5">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E11D48]/20 font-bold text-[#FDA4AF]">
                     1
                   </span>
-                  Liên kết Discord tại{" "}
-                  <Link href="/dashboard" className="text-[#FDA4AF] underline">
-                    Trang Tài Khoản
-                  </Link>{" "}
-                  hoặc chọn sản phẩm trực tiếp trong kênh Ticket Mua Hàng.
+                  <span>
+                    {t("Liên kết Discord tại ", "Link Discord in your ")}
+                    <Link
+                      href="/dashboard"
+                      className="text-[#FDA4AF] underline"
+                    >
+                      {t("Trang Tài Khoản", "User Dashboard")}
+                    </Link>{" "}
+                    {t(
+                      "hoặc chọn sản phẩm trực tiếp trong kênh Ticket Mua Hàng.",
+                      "or pick products directly inside our Discord Purchase Ticket."
+                    )}
+                  </span>
                 </li>
                 <li className="flex gap-2.5">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E11D48]/20 font-bold text-[#FDA4AF]">
                     2
                   </span>
-                  Nhận mã đơn hàng riêng{" "}
-                  <code className="text-white">AOBKM-YYYYMMDD</code> và mã
-                  VietQR chuyển khoản tự động.
+                  <span>
+                    {t("Nhận mã đơn hàng riêng ", "Receive your unique Order ID ")}
+                    <code className="text-white">AOBKM-YYYYMMDD</code>{" "}
+                    {t("và mã VietQR chuyển khoản tự động.", "and automatic VietQR payment code.")}
+                  </span>
                 </li>
                 <li className="flex gap-2.5">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E11D48]/20 font-bold text-[#FDA4AF]">
                     3
                   </span>
-                  Hệ thống tự xác nhận giao dịch, xuất hóa đơn điện tử, bàn giao
-                  sản phẩm &amp; cấp Role Customer VIP.
+                  <span>
+                    {t(
+                      "Hệ thống tự xác nhận giao dịch, xuất hóa đơn điện tử, bàn giao sản phẩm & cấp Role Customer VIP.",
+                      "Payment is verified automatically with instant invoice delivery and VIP Customer Role assignment."
+                    )}
+                  </span>
                 </li>
               </ol>
             </div>
           </div>
         </div>
       </section>
+      </ScrollScaleCard>
 
-      {/* Sản phẩm độc quyền Discord */}
-      <section className="mt-14">
+      <RevealIn className="mt-14">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#FF1E42]">
-            Dành Riêng Cho Thành Viên
+            {t("Dành Riêng Cho Thành Viên", "Members Only")}
           </p>
           <h2 className="text-chrome mt-1 font-display text-2xl font-bold">
-            Sản Phẩm Độc Quyền Discord
+            {t("Sản Phẩm Độc Quyền Discord", "Discord Exclusives")}
           </h2>
         </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -149,23 +173,23 @@ export default async function DiscordStorePage() {
             <ProductCard key={p.id} product={p} index={i} />
           ))}
         </div>
-      </section>
+      </RevealIn>
 
-      {/* Ưu đãi đặc biệt */}
-      <section className="mt-16">
+      <RevealIn className="mt-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#FF1E42]">
-              Khuyến Mãi Có Hạn
+              {t("Khuyến Mãi Có Hạn", "Limited-Time Deals")}
             </p>
             <h2 className="text-chrome mt-1 font-display text-2xl font-bold">
-              Ưu Đãi &amp; Mã Giảm Giá
+              {t("Ưu Đãi & Mã Giảm Giá", "Special Offers & Deals")}
             </h2>
           </div>
           <div className="inline-flex items-center gap-2 rounded-xl border border-[#E11D48]/35 bg-[#E11D48]/10 px-3.5 py-2 text-xs text-[#FDA4AF]">
             <Gift className="h-4 w-4" />
-            Nhập mã <strong className="text-white">DISCORD10</strong> để nhận ưu
-            đãi thành viên Discord
+            {t("Nhập mã", "Use code")}{" "}
+            <strong className="text-white">DISCORD10</strong>{" "}
+            {t("để nhận ưu đãi thành viên Discord", "for Discord member perks")}
           </div>
         </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -173,17 +197,16 @@ export default async function DiscordStorePage() {
             <ProductCard key={p.id} product={p} index={i} />
           ))}
         </div>
-      </section>
+      </RevealIn>
 
-      {/* Quà tặng miễn phí */}
       {freeCommunityDrops.length > 0 && (
-        <section className="mt-16">
+        <RevealIn className="mt-16">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-              Tài Nguyên Cộng Đồng
+              {t("Tài Nguyên Cộng Đồng", "Community Drops")}
             </p>
             <h2 className="text-chrome mt-1 font-display text-2xl font-bold">
-              Công Cụ &amp; Quà Tặng Miễn Phí
+              {t("Công Cụ & Quà Tặng Miễn Phí", "Free Community Releases")}
             </h2>
           </div>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -191,26 +214,34 @@ export default async function DiscordStorePage() {
               <ProductCard key={p.id} product={p} index={i} />
             ))}
           </div>
-        </section>
+        </RevealIn>
       )}
 
-      {/* Cam kết bảo mật */}
-      <section className="mt-16 grid gap-5 md:grid-cols-3">
+      <RevealIn className="mt-16 grid gap-5 md:grid-cols-3">
         {[
           {
             icon: ShieldCheck,
-            title: "Xác Minh Giao Dịch Chuẩn Xác",
-            desc: "Hóa đơn & quyền tải file chỉ mở khóa sau khi hệ thống đối soát chuyển khoản hợp lệ phía máy chủ.",
+            title: t("Xác Minh Giao Dịch Chuẩn Xác", "Server-Verified Payments"),
+            desc: t(
+              "Hóa đơn & quyền tải file chỉ mở khóa sau khi hệ thống đối soát chuyển khoản hợp lệ phía máy chủ.",
+              "Invoices and download access unlock strictly after server-side payment verification."
+            ),
           },
           {
             icon: CheckCircle2,
-            title: "Thông Báo Hóa Đơn Tự Động",
-            desc: "Nhận ngay thẻ hóa đơn điện tử kèm ảnh xác nhận và tích điểm bảng xếp hạng chi tiêu tháng (!top).",
+            title: t("Thông Báo Hóa Đơn Tự Động", "Automatic Digital Invoices"),
+            desc: t(
+              "Nhận ngay thẻ hóa đơn điện tử kèm ảnh xác nhận và tích điểm bảng xếp hạng chi tiêu tháng (!top).",
+              "Receive automated invoice cards and earn monthly VIP leaderboard rankings (!top)."
+            ),
           },
           {
             icon: Ticket,
-            title: "Hỗ Trợ Bàn Giao 24/24",
-            desc: "Đội ngũ Staff & Kỹ thuật viên luôn túc trực trong Discord Ticket để cài đặt và bảo hành sản phẩm.",
+            title: t("Hỗ Trợ Bàn Giao 24/24", "24/7 Ticket Fulfillment"),
+            desc: t(
+              "Đội ngũ Staff & Kỹ thuật viên luôn túc trực trong Discord Ticket để cài đặt và bảo hành sản phẩm.",
+              "Dedicated staff available around the clock for installation and ongoing support."
+            ),
           },
         ].map((box) => (
           <div
@@ -226,7 +257,7 @@ export default async function DiscordStorePage() {
             </p>
           </div>
         ))}
-      </section>
+      </RevealIn>
     </div>
   );
 }
