@@ -1,13 +1,39 @@
 {
-  "name": "angelofbkm-discord-bot",
+  "name": "angelofbkm-store-bot",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
-  "description": "Standalone persistent Discord Gateway Bot for ANGELOFBKM STORE (deploy on VPS, Railway, or Fly.io — never inside Vercel serverless functions).",
+  "description": "AngelOfBKM STUDIO — Full 24/7 Discord Management Bot (PostgreSQL Cloud Edition)",
+  "main": "dist/index.js",
   "scripts": {
-    "start": "node index.mjs"
+    "postinstall": "prisma generate",
+    "dev": "tsx watch src/index.ts",
+    "build": "prisma generate && tsc",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:push": "node scripts/prepare-db.mjs",
+    "deploy-commands": "tsx src/scripts/deployCommands.ts",
+    "start": "node scripts/prepare-db.mjs && node dist/index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "dependencies": {
-    "discord.js": "^14.16.3"
+    "@prisma/client": "^6.16.0",
+    "dayjs": "^1.11.13",
+    "discord.js": "^14.19.3",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "qrcode": "^1.5.4",
+    "sepay-pg-node": "^1.0.0",
+    "zod": "^3.24.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.3",
+    "@types/qrcode": "^1.5.5",
+    "prisma": "^6.16.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
   }
 }

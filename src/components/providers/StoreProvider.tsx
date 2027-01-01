@@ -15,7 +15,6 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ScrollProgressBar,
   ScrollToTopButton,
-  StudioStarfield,
 } from "@/components/ui/StudioEffects";
 import { ProductQuickViewModal } from "@/components/marketplace/ProductQuickViewModal";
 import {
@@ -403,7 +402,6 @@ function StoreProviderInner({
   return (
     <MotionConfig reducedMotion="user">
       <StoreContext.Provider value={value}>
-        <StudioStarfield />
         <ScrollProgressBar />
         <div className="relative z-10">{children}</div>
         <ProductQuickViewModal />

@@ -210,8 +210,15 @@ export function UserDashboardClient({
       if (!res.ok) {
         setDownloadFeedback(data.error || "Không thể tải tệp lúc này.");
       } else if (data.downloadUrl) {
-        window.open(data.downloadUrl, "_blank", "noopener,noreferrer");
-        notify("Đã tạo liên kết tải xuống bảo mật");
+        const opened = window.open(
+          data.downloadUrl,
+          "_blank",
+          "noopener,noreferrer"
+        );
+        if (!opened) {
+          window.location.href = data.downloadUrl;
+        }
+        notify("Đang mở liên kết tải xuống!");
       }
     } catch {
       setDownloadFeedback("Lỗi kết nối mạng khi yêu cầu liên kết tải xuống.");

@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { formatCurrencyExact } from "@/lib/utils";
+import { centsToVnd, formatMoney } from "@/lib/i18n";
 
 /**
  * Server-only Discord integration layer.
@@ -60,23 +60,92 @@ async function sendDiscordWebhookEmbed(embed: DiscordEmbed): Promise<boolean> {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL?.trim();
   if (!webhookUrl) return false;
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://angelofkbm-store.vercel.app")
+  ).replace(/\/$/, "");
+  const logoUrl = `${siteUrl}/branding/logo-rounded.png`;
+
+  const bodyLines: string[] = [];
+  if (embed.description) bodyLines.push(embed.description);
+  if (embed.fields && embed.fields.length > 0) {
+    bodyLines.push(
+      embed.fields.map((f) => `• **${f.name}:** ${f.value}`).join("\n")
+    );
+  }
+
+  const v2Payload = {
+    username: "ANGELOFBKM STUDIO",
+    avatar_url: logoUrl,
+    flags: 32768,
+    components: [
+      {
+        type: 17,
+        accent_color: embed.color,
+        components: [
+          {
+            type: 9,
+            components: [
+              {
+                type: 10,
+                content: `## ${embed.title}`,
+              },
+            ],
+            accessory: {
+              type: 11,
+              media: { url: logoUrl },
+              description: "ANGELOFBKM STUDIO",
+            },
+          },
+          ...(bodyLines.length > 0
+            ? [
+                { type: 14, divider: true, spacing: 1 },
+                { type: 10, content: bodyLines.join("\n\n").slice(0, 3800) },
+              ]
+            : []),
+          {
+            type: 10,
+            content: `-# ${embed.footer?.text || "ANGELOFBKM STUDIO • Hệ thống tự động"}`,
+          },
+        ],
+      },
+    ],
+  };
+
   try {
-    const response = await fetch(webhookUrl, {
+    const v2Url = webhookUrl.includes("?")
+      ? `${webhookUrl}&with_components=true`
+      : `${webhookUrl}?with_components=true`;
+    const response = await fetch(v2Url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(v2Payload),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (response.ok) return true;
+
+    // Fallback to classic embed if webhook URL does not support with_components
+    const fallbackRes = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        username: "ANGELOFBKM STORE",
+        username: "ANGELOFBKM STUDIO",
+        avatar_url: logoUrl,
         embeds: [
           {
             ...embed,
-            footer: embed.footer ?? { text: "ANGELOFBKM STUDIO • Hệ thống tự động" },
+            footer: embed.footer ?? {
+              text: "ANGELOFBKM STUDIO • Hệ thống tự động",
+            },
             timestamp: embed.timestamp ?? new Date().toISOString(),
           },
         ],
       }),
       signal: AbortSignal.timeout(4000),
     });
-    return response.ok;
+    return fallbackRes.ok;
   } catch (error) {
     console.error("[Discord Webhook] Failed to deliver notification:", error);
     return false;
@@ -103,8 +172,8 @@ export async function notifyDiscordNewOrder(params: {
         inline: true,
       },
       {
-        name: "Total",
-        value: formatCurrencyExact(params.totalCents),
+        name: "Tổng thanh toán",
+        value: `${formatMoney(params.totalCents, "VND", "vi")} (${formatMoney(params.totalCents, "USD", "en", { exact: true })})`,
         inline: true,
       },
       { name: "Payment Method", value: params.paymentMethod, inline: true },
@@ -137,8 +206,8 @@ export async function notifyDiscordPaymentVerified(params: {
         inline: true,
       },
       {
-        name: "Verified Amount",
-        value: formatCurrencyExact(params.totalCents),
+        name: "Số tiền xác nhận",
+        value: `${formatMoney(params.totalCents, "VND", "vi")} (${formatMoney(params.totalCents, "USD", "en", { exact: true })})`,
         inline: true,
       },
       { name: "Provider", value: params.provider, inline: true },
@@ -309,7 +378,10 @@ export async function publishProductToDiscordBot(params: {
       body: JSON.stringify({
         category: mappedCategory,
         name: params.name,
-        price: params.isFree || params.priceCents <= 0 ? "Liên hệ Discord" : params.priceCents,
+        price:
+          params.isFree || params.priceCents <= 0
+            ? "Liên hệ Discord"
+            : centsToVnd(params.priceCents),
         description: params.description,
         imageUrl,
         url: productUrl,

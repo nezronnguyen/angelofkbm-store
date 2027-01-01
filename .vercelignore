@@ -4,4 +4,8 @@ node_modules
 .env.local
 .env.*.local
 discord-bot
+server.mjs
+Dockerfile
+render.yaml
+DEPLOY_24_7.md
 *.tsbuildinfo

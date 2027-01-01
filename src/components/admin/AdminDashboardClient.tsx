@@ -6,9 +6,12 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Download,
+  ExternalLink,
   FolderTree,
   Globe,
   Loader2,
+  Megaphone,
   MessageSquare,
   Package,
   Plus,
@@ -23,7 +26,11 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { formatDateLocalized } from "@/lib/i18n";
+import {
+  USD_TO_VND_RATE,
+  formatDateLocalized,
+  formatMoney as formatMoneyStatic,
+} from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/components/providers/StoreProvider";
 
@@ -66,6 +73,33 @@ async function safeJson(res: Response) {
   }
 }
 
+function parseInputToCents(raw: string, unit: "VND" | "USD"): number {
+  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, "");
+  if (!cleaned) return 0;
+
+  if (unit === "VND") {
+    // Support shorthand like 500k, 1.5m, 500.000, 500,000, 500000
+    const kMatch = cleaned.match(/^(\d+(?:[.,]\d+)?)k$/);
+    if (kMatch) {
+      const vnd = Number(kMatch[1].replace(",", ".")) * 1000;
+      return Math.max(0, Math.round((vnd / USD_TO_VND_RATE) * 100));
+    }
+    const mMatch = cleaned.match(/^(\d+(?:[.,]\d+)?)(?:m|tr)$/);
+    if (mMatch) {
+      const vnd = Number(mMatch[1].replace(",", ".")) * 1_000_000;
+      return Math.max(0, Math.round((vnd / USD_TO_VND_RATE) * 100));
+    }
+    const digitsOnly = cleaned.replace(/[.,₫đvnd]/g, "");
+    const vnd = Number(digitsOnly);
+    if (!Number.isFinite(vnd) || vnd < 0) return 0;
+    return Math.round((vnd / USD_TO_VND_RATE) * 100);
+  }
+
+  const usd = Number(cleaned.replace(/[$,]/g, ""));
+  if (!Number.isFinite(usd) || usd < 0) return 0;
+  return Math.round(usd * 100);
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
   const { notify, formatMoney, locale } = useStore();
@@ -94,12 +128,15 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     description: "",
     marketplace: "FIVEM",
     categoryId: "",
-    priceDollars: "29",
-    compareAtDollars: "",
+    priceUnit: "VND" as "VND" | "USD",
+    priceInput: "500000",
+    compareAtInput: "",
     isFree: false,
     thumbnailUrl: "/images/prod-fivem-mdt.jpg",
     youtubeUrl: "",
     extraGalleryUrls: "",
+    discordRoomKey: "auto",
+    publishToDiscord: true,
     frameworks: "QBCore, QBOX, ESX",
     tags: "fivem, script",
     fileKey: "",
@@ -170,22 +207,32 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
 
   async function handleCreateProduct(e: React.FormEvent) {
     e.preventDefault();
+    const computedPriceCents = newProd.isFree
+      ? 0
+      : parseInputToCents(newProd.priceInput, newProd.priceUnit);
+    const computedCompareCents = newProd.compareAtInput.trim()
+      ? parseInputToCents(newProd.compareAtInput, newProd.priceUnit)
+      : null;
+
     try {
       const res = await fetch("/api/admin/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: newProd.name,
-          shortDescription: newProd.shortDescription,
-          description: newProd.description,
+          shortDescription:
+            newProd.shortDescription.trim() || newProd.name.trim(),
+          description:
+            newProd.description.trim() ||
+            newProd.shortDescription.trim() ||
+            newProd.name.trim(),
           marketplace: newProd.marketplace,
-          categoryId: newProd.categoryId || categories[0]?.id,
-          priceCents: newProd.isFree
-            ? 0
-            : Math.round(Number(newProd.priceDollars || 0) * 100),
-          compareAtCents: newProd.compareAtDollars
-            ? Math.round(Number(newProd.compareAtDollars) * 100)
-            : null,
+          categoryId: newProd.categoryId || categories[0]?.id || "",
+          priceCents: computedPriceCents,
+          compareAtCents:
+            computedCompareCents && computedCompareCents > computedPriceCents
+              ? computedCompareCents
+              : null,
           isFree: newProd.isFree,
           thumbnailUrl: newProd.thumbnailUrl || "/branding/hero-banner.webp",
           galleryUrls: Array.from(
@@ -211,6 +258,8 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
           fileKey: newProd.fileKey || null,
           version: newProd.version || "1.0.0",
           status: "PUBLISHED",
+          publishToDiscord: newProd.publishToDiscord,
+          discordRoomKey: newProd.discordRoomKey,
         }),
       });
       const data = await safeJson(res);
@@ -218,7 +267,18 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
         notify(data.error || "Không thể tạo sản phẩm", "info");
         return;
       }
-      notify("Đã tạo & đăng sản phẩm thành công");
+      if (data.discordPublish?.ok) {
+        notify(
+          `Đã tạo sản phẩm & đăng lên phòng Discord ${data.discordPublish.roomName || ""}!`
+        );
+      } else if (newProd.publishToDiscord && data.discordPublish?.error) {
+        notify(
+          `Đã tạo trên Web (lỗi đăng Discord: ${data.discordPublish.error})`,
+          "info"
+        );
+      } else {
+        notify("Đã tạo & đăng sản phẩm thành công");
+      }
       setShowNewProduct(false);
       setNewProd((p) => ({
         ...p,
@@ -273,6 +333,97 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
       loadAll();
     } catch {
       notify("Lỗi mạng khi xóa sản phẩm", "info");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function updateProductDownloadLink(product: any) {
+    const nextUrl = window.prompt(
+      `Nhập Link Tải Xuống trực tiếp cho "${product.name}" (Google Drive / MediaFire / MEGA / GitHub / URL https://...)\nĐể trống nếu muốn xóa link tải:`,
+      product.fileKey || ""
+    );
+    if (nextUrl === null) return;
+    const trimmed = nextUrl.trim();
+    if (trimmed && !/^https?:\/\//i.test(trimmed)) {
+      notify("Link tải xuống cần bắt đầu bằng http:// hoặc https://", "info");
+      return;
+    }
+    setBusyId(`link-${product.id}`);
+    try {
+      const res = await fetch(`/api/admin/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileKey: trimmed || null }),
+      });
+      const data = await safeJson(res);
+      if (!res.ok) {
+        notify(data.error || "Không thể cập nhật link tải", "info");
+        return;
+      }
+      notify(
+        trimmed
+          ? "Đã lưu Link Tải Xuống — bấm 'Đăng lại' để cập nhật nút Tải trên Discord!"
+          : "Đã gỡ Link Tải Xuống"
+      );
+      loadAll();
+    } catch {
+      notify("Lỗi mạng khi cập nhật link tải", "info");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function publishExistingToDiscord(productId: string) {
+    setBusyId(`discord-${productId}`);
+    try {
+      const res = await fetch(
+        `/api/admin/products/${encodeURIComponent(productId)}/publish-discord`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ discordRoomKey: "auto" }),
+        }
+      );
+      const data = await safeJson(res);
+      if (!res.ok) {
+        notify(data.error || "Không thể đăng lên Discord", "info");
+        return;
+      }
+      notify(`Đã đăng bài lên phòng Discord ${data.roomName || ""}!`);
+      loadAll();
+    } catch {
+      notify("Lỗi mạng khi đăng lên Discord", "info");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function syncFromDiscordRooms() {
+    setBusyId("sync-discord");
+    try {
+      const res = await fetch("/api/admin/products/sync-discord", {
+        method: "POST",
+      });
+      const data = await safeJson(res);
+      if (!res.ok) {
+        notify(data.error || "Không thể đồng bộ từ Discord", "info");
+        return;
+      }
+      if (data.importedCount > 0) {
+        notify(
+          `Đã nhập ${data.importedCount} sản phẩm từ Discord về Website!`
+        );
+        loadAll();
+      } else {
+        notify(
+          data.message ||
+            `Đã quét ${data.totalScanned ?? 0} bài — không có sản phẩm mới cần nhập.`,
+          "info"
+        );
+      }
+    } catch {
+      notify("Lỗi mạng khi đồng bộ từ Discord", "info");
     } finally {
       setBusyId(null);
     }
@@ -709,6 +860,17 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   Quản Lý Sản Phẩm ({products.length})
                 </h2>
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === "sync-discord"}
+                    onClick={syncFromDiscordRooms}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#5865F2]/45 bg-[#5865F2]/15 px-3.5 py-2 text-xs font-semibold text-[#C7D2FE] hover:bg-[#5865F2]/30 disabled:opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {busyId === "sync-discord"
+                      ? "Đang đồng bộ..."
+                      : "Nhập Từ 7 Phòng Discord"}
+                  </button>
                   {products.some((p) => String(p.id).startsWith("prod-")) && (
                     <button
                       type="button"
@@ -766,40 +928,89 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     }
                     className="h-10 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
                   >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.marketplace} — {c.name}
+                    {categories.length === 0 ? (
+                      <option value="">
+                        Tự động tạo danh mục theo mục gian hàng
                       </option>
-                    ))}
+                    ) : (
+                      categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.marketplace} — {c.name}
+                        </option>
+                      ))
+                    )}
                   </select>
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      step="0.01"
-                      placeholder="Giá bán (USD)"
-                      value={newProd.priceDollars}
-                      onChange={(e) =>
-                        setNewProd({ ...newProd, priceDollars: e.target.value })
-                      }
-                      className="h-10 flex-1 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
-                    />
-                    <input
-                      type="number"
-                      step="0.01"
-                      placeholder="Giá gốc gạch ngang"
-                      value={newProd.compareAtDollars}
-                      onChange={(e) =>
-                        setNewProd({
-                          ...newProd,
-                          compareAtDollars: e.target.value,
-                        })
-                      }
-                      className="h-10 flex-1 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
-                    />
+                  <div className="space-y-1.5">
+                    <div className="flex gap-2">
+                      <select
+                        aria-label="Đơn vị nhập giá"
+                        value={newProd.priceUnit}
+                        onChange={(e) =>
+                          setNewProd({
+                            ...newProd,
+                            priceUnit: e.target.value as "VND" | "USD",
+                            priceInput:
+                              e.target.value === "VND" ? "500000" : "20",
+                            compareAtInput: "",
+                          })
+                        }
+                        className="h-10 w-24 shrink-0 rounded-xl border border-[#E11D48]/40 bg-[#060609] px-2.5 text-xs font-bold text-[#FDA4AF]"
+                      >
+                        <option value="VND">₫ VNĐ</option>
+                        <option value="USD">$ USD</option>
+                      </select>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        disabled={newProd.isFree}
+                        placeholder={
+                          newProd.priceUnit === "VND"
+                            ? "Giá bán VNĐ (VD: 500000 hoặc 500k)"
+                            : "Giá bán USD (VD: 20)"
+                        }
+                        value={newProd.priceInput}
+                        onChange={(e) =>
+                          setNewProd({ ...newProd, priceInput: e.target.value })
+                        }
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white disabled:opacity-50"
+                      />
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        disabled={newProd.isFree}
+                        placeholder={
+                          newProd.priceUnit === "VND"
+                            ? "Giá gốc VNĐ (tùy chọn)"
+                            : "Giá gốc USD (tùy chọn)"
+                        }
+                        value={newProd.compareAtInput}
+                        onChange={(e) =>
+                          setNewProd({
+                            ...newProd,
+                            compareAtInput: e.target.value,
+                          })
+                        }
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white disabled:opacity-50"
+                      />
+                    </div>
+                    <p className="px-1 text-[11px] text-[#9A96A6]">
+                      Hiển thị trên Web &amp; Discord:{" "}
+                      <span className="font-semibold text-white">
+                        {newProd.isFree
+                          ? "MIỄN PHÍ"
+                          : (() => {
+                              const c = parseInputToCents(
+                                newProd.priceInput,
+                                newProd.priceUnit
+                              );
+                              return `${formatMoneyStatic(c, "VND", "vi")} (≈ ${formatMoneyStatic(c, "USD", "en")})`;
+                            })()}
+                      </span>
+                    </p>
                   </div>
                   <input
                     required
-                    placeholder="Mô tả ngắn (tối thiểu 10 ký tự)"
+                    placeholder="Mô tả ngắn sản phẩm"
                     value={newProd.shortDescription}
                     onChange={(e) =>
                       setNewProd({
@@ -812,7 +1023,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   <textarea
                     required
                     rows={3}
-                    placeholder="Mô tả chi tiết sản phẩm (tối thiểu 20 ký tự)"
+                    placeholder="Mô tả chi tiết sản phẩm"
                     value={newProd.description}
                     onChange={(e) =>
                       setNewProd({ ...newProd, description: e.target.value })
@@ -846,31 +1057,91 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     }
                     className="h-10 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
                   />
-                  <input
-                    placeholder="S3 File Key (VD: fivem/scripts/my-pack.zip)"
-                    value={newProd.fileKey}
+                  <div className="space-y-1">
+                    <input
+                      placeholder={
+                        newProd.isFree
+                          ? "Link Tải Miễn Phí (https://drive.google.com/... / MEGA / MediaFire)"
+                          : "Link tải / S3 File Key (VD: https://... hoặc fivem/pack.zip)"
+                      }
+                      value={newProd.fileKey}
+                      onChange={(e) =>
+                        setNewProd({ ...newProd, fileKey: e.target.value })
+                      }
+                      className={cn(
+                        "h-10 w-full rounded-xl border bg-[#060609] px-3 text-xs text-white",
+                        newProd.isFree
+                          ? "border-emerald-500/60 ring-1 ring-emerald-500/25 placeholder:text-emerald-300/60"
+                          : "border-white/10"
+                      )}
+                    />
+                    {newProd.isFree && (
+                      <p className="px-1 text-[11px] text-emerald-300/85">
+                        Website &amp; bài Discord sẽ tự tạo nút ⬇️ Tải Xuống Miễn Phí dẫn qua link này và đếm lượt tải.
+                      </p>
+                    )}
+                  </div>
+                  <select
+                    value={newProd.discordRoomKey}
                     onChange={(e) =>
-                      setNewProd({ ...newProd, fileKey: e.target.value })
+                      setNewProd({ ...newProd, discordRoomKey: e.target.value })
                     }
-                    className="h-10 rounded-xl border border-white/10 bg-[#060609] px-3 text-xs text-white"
-                  />
-                  <div className="flex items-center justify-between sm:col-span-2">
-                    <label className="flex items-center gap-2 text-xs text-[#D6D8E4]">
-                      <input
-                        type="checkbox"
-                        checked={newProd.isFree}
-                        onChange={(e) =>
-                          setNewProd({ ...newProd, isFree: e.target.checked })
-                        }
-                        className="accent-[#E11D48]"
-                      />
-                      Sản phẩm Miễn Phí ($0 / Liên hệ Discord)
-                    </label>
+                    className="h-10 rounded-xl border border-[#E11D48]/35 bg-[#060609] px-3 text-xs text-white"
+                  >
+                    <option value="auto">
+                      Phòng Discord: Tự động chọn theo danh mục
+                    </option>
+                    <option value="launcher">📁 Phòng Discord: LAUNCHER</option>
+                    <option value="script-other">
+                      📁 Phòng Discord: SCRIPT-OTHER
+                    </option>
+                    <option value="maps-other">
+                      📁 Phòng Discord: MAPS-OTHER
+                    </option>
+                    <option value="ui-launcher-other">
+                      📁 Phòng Discord: UI-LAUNCHER-OTHER
+                    </option>
+                    <option value="minecraft-modpack">
+                      📁 Phòng Discord: MINECRAFT-MODPACK
+                    </option>
+                    <option value="cay-thue">🎮 Phòng Discord: CÀY-THUÊ</option>
+                    <option value="discord-bot">
+                      📁 Phòng Discord: DISCORD-BOT
+                    </option>
+                  </select>
+                  <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                    <div className="flex flex-wrap items-center gap-4">
+                      <label className="flex items-center gap-2 text-xs text-[#D6D8E4]">
+                        <input
+                          type="checkbox"
+                          checked={newProd.isFree}
+                          onChange={(e) =>
+                            setNewProd({ ...newProd, isFree: e.target.checked })
+                          }
+                          className="accent-[#E11D48]"
+                        />
+                        Sản phẩm Miễn Phí ($0 / Liên hệ Discord)
+                      </label>
+                      <label className="flex items-center gap-2 text-xs font-semibold text-[#FDA4AF]">
+                        <input
+                          type="checkbox"
+                          checked={newProd.publishToDiscord}
+                          onChange={(e) =>
+                            setNewProd({
+                              ...newProd,
+                              publishToDiscord: e.target.checked,
+                            })
+                          }
+                          className="accent-[#E11D48]"
+                        />
+                        Đăng đồng thời lên phòng Gian Hàng Discord
+                      </label>
+                    </div>
                     <button
                       type="submit"
                       className="btn-crimson-glow rounded-xl px-5 py-2.5 text-xs font-semibold text-white"
                     >
-                      Lưu &amp; Đăng Sản Phẩm
+                      Lưu &amp; Đăng Lên Web + Discord
                     </button>
                   </div>
                 </form>
@@ -891,7 +1162,14 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     {products.map((p) => (
                       <tr key={p.id}>
                         <td className="px-4 py-3 font-semibold text-white">
-                          {p.name}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span>{p.name}</span>
+                            {p.fileKey && /^https?:\/\//i.test(p.fileKey) && (
+                              <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                Link tải ✓
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px] font-normal text-[#9295A5]">
                             /{p.slug} • v{p.version}
                           </div>
@@ -919,7 +1197,40 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <div className="inline-flex gap-2">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              disabled={busyId === `link-${p.id}`}
+                              onClick={() => updateProductDownloadLink(p)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-40"
+                            >
+                              <Download className="h-3 w-3" />
+                              Link Tải
+                            </button>
+                            {p.discordPurchaseUrl && (
+                              <a
+                                href={p.discordPurchaseUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                              >
+                                Discord
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busyId === `discord-${p.id}`}
+                              onClick={() => publishExistingToDiscord(p.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#5865F2]/40 bg-[#5865F2]/15 px-2.5 py-1 text-[11px] font-semibold text-[#C7D2FE] hover:bg-[#5865F2]/30 disabled:opacity-40"
+                            >
+                              <Megaphone className="h-3 w-3" />
+                              {busyId === `discord-${p.id}`
+                                ? "Đang đăng..."
+                                : p.discordPurchaseUrl
+                                  ? "Đăng lại"
+                                  : "Đăng Discord"}
+                            </button>
                             <button
                               type="button"
                               onClick={() => toggleProductStatus(p.id, p.status)}

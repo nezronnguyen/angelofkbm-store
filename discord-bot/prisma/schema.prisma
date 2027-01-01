@@ -1,0 +1,496 @@
+// ==============================================================================
+// AngelOfBKM Store – Prisma Database Schema (PostgreSQL Production)
+// Usage: npx prisma migrate deploy --schema=prisma/schema.postgresql.prisma
+//        npx prisma generate --schema=prisma/schema.postgresql.prisma
+// Or simply change provider = "postgresql" in prisma/schema.prisma.
+// ==============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("BOT_DATABASE_URL")
+}
+
+model User {
+  discordId       String   @id
+  username        String
+  displayName     String?
+  avatarUrl       String?
+  totalSpent      Int      @default(0)
+  completedOrders Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  createdTickets    Ticket[]           @relation("TicketCreator")
+  claimedTickets    Ticket[]           @relation("TicketClaimer")
+  ticketMemberships TicketMember[]
+  orders            Order[]
+  invoices          Invoice[]
+  feedbacks         Feedback[]
+  applications      Application[]
+  staffProfiles     Staff[]
+  staffActivities   StaffActivity[]
+  moderationRecords ModerationRecord[]
+  fivemSubmissions  FiveMSubmission[]
+}
+
+model SequenceCounter {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model BotSettings {
+  id                         Int      @id @default(autoincrement())
+  guildId                    String   @unique
+  storeName                  String   @default("AngelOfBKM Store")
+  botName                    String   @default("AngelOfBKM")
+  systemName                 String   @default("AngelOfBKM Management System")
+  storeLogoUrl               String?
+  storeBannerUrl             String?
+  ticketBannerUrl            String?
+  invoiceBannerUrl           String?
+  feedbackBannerUrl          String?
+  embedColorsJson            String   @default("{\"primary\":\"#6D28D9\",\"secondary\":\"#18181B\",\"silver\":\"#C0C0D0\",\"success\":\"#10B981\",\"warning\":\"#F59E0B\",\"danger\":\"#EF4444\",\"ticket\":\"#7C3AED\",\"invoice\":\"#10B981\",\"feedback\":\"#8B5CF6\"}")
+  staffRoleIdsJson           String   @default("[]")
+  adminRoleIdsJson           String   @default("[]")
+  recruitmentRoleIdsJson     String   @default("[]")
+  feedbackChannelId          String?
+  recruitmentReviewChannelId String?
+  ticketLogChannelId         String?
+  paymentProvider            String   @default("SEPAY")
+  bankName                   String   @default("MB Bank")
+  bankBin                    String   @default("970422")
+  bankAccountNumber          String   @default("")
+  bankAccountHolder          String   @default("ANGELOFBKM STORE")
+  qrMode                     String   @default("EMV_LOCAL")
+  autoRoleId                 String?
+  verifiedRoleId             String?
+  customerRoleId             String?
+  defaultStaffRoleId         String?
+  antiSpamConfigJson         String   @default("{\"enabled\":true,\"maxMessagesPerWindow\":6,\"windowSeconds\":6,\"maxDuplicates\":3,\"maxMentions\":5,\"maxLinks\":3,\"timeoutMinutes\":10,\"exemptRoleIds\":[]}")
+  antiRaidConfigJson         String   @default("{\"enabled\":true,\"joinThreshold\":8,\"joinWindowSeconds\":15,\"minAccountAgeHours\":24,\"quarantineRoleId\":null,\"autoLockdown\":false,\"lockdownActive\":false,\"exemptRoleIds\":[]}")
+  fivemEnabled               Boolean  @default(false)
+  fivemConfigJson            String   @default("{\"reviewChannelId\":null,\"announcementChannelId\":null,\"whitelistRoleId\":null,\"lspdRoleId\":null,\"emsRoleId\":null,\"staffRoleId\":null,\"apiUrl\":null}")
+  backupEnabled              Boolean  @default(true)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+}
+
+model TicketCategoryConfig {
+  id                Int      @id @default(autoincrement())
+  guildId           String
+  key               String
+  label             String
+  emoji             String
+  description       String?
+  discordCategoryId String?
+  staffRoleId       String?
+  namingFormat      String   @default("{key}-{seq}")
+  initialEmbedTitle String
+  initialEmbedDesc  String
+  embedColor        String   @default("#6D28D9")
+  notifyChannelId   String?
+  pingStaff         Boolean  @default(true)
+  extraPermissions  String   @default("{}")
+  enabled           Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([guildId, key])
+  @@index([guildId, enabled])
+}
+
+model Ticket {
+  id             Int       @id @default(autoincrement())
+  ticketCode     String    @unique
+  seqNumber      Int
+  guildId        String
+  channelId      String    @unique
+  categoryKey    String
+  creatorId      String
+  claimedById    String?
+  claimedAt      DateTime?
+  status         String    @default("OPEN")
+  closeReason    String?
+  closedById     String?
+  closedAt       DateTime?
+  reopenedById   String?
+  reopenedAt     DateTime?
+  transcriptPath String?
+  transcriptUrl  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  creator User           @relation("TicketCreator", fields: [creatorId], references: [discordId])
+  claimer User?          @relation("TicketClaimer", fields: [claimedById], references: [discordId])
+  members TicketMember[]
+  orders  Order[]
+
+  @@index([guildId, creatorId, categoryKey, status])
+  @@index([guildId, status])
+}
+
+model TicketMember {
+  id          Int       @id @default(autoincrement())
+  ticketId    Int
+  userId      String
+  addedById   String
+  role        String    @default("ADDED_MEMBER")
+  addedAt     DateTime  @default(now())
+  removedAt   DateTime?
+  removedById String?
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [discordId])
+
+  @@index([ticketId, userId])
+}
+
+model ProductCategory {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id             Int      @id @default(autoincrement())
+  productCode    String   @unique
+  name           String
+  description    String
+  price          Int
+  categoryId     Int
+  licenseType    String   @default("Lifetime")
+  stockQuantity  Int      @default(-1)
+  imageUrl       String?
+  isAvailable    Boolean  @default(true)
+  deliveryMethod String   @default("Manual Staff Delivery")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  category  ProductCategory @relation(fields: [categoryId], references: [id])
+  orders    Order[]
+  feedbacks Feedback[]
+
+  @@index([categoryId, isAvailable])
+}
+
+model Order {
+  id                  Int       @id @default(autoincrement())
+  orderCode           String    @unique
+  transferContent     String    @unique
+  guildId             String
+  ticketId            Int?
+  channelId           String
+  userId              String
+  productId           Int
+  productNameSnapshot String
+  unitPrice           Int
+  quantity            Int       @default(1)
+  amount              Int
+  status              String    @default("PENDING")
+  paymentMethod       String    @default("Bank Transfer")
+  staffId             String?
+  notes               String?
+  paidAt              DateTime?
+  cancelledAt         DateTime?
+  refundedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  ticket       Ticket?       @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  user         User          @relation(fields: [userId], references: [discordId])
+  product      Product       @relation(fields: [productId], references: [id])
+  transactions Transaction[]
+  invoice      Invoice?
+  feedback     Feedback?
+
+  @@index([guildId, status, paidAt])
+  @@index([userId, status])
+  @@index([channelId, status])
+}
+
+model Transaction {
+  id              Int       @id @default(autoincrement())
+  provider        String
+  providerTxId    String    @unique
+  orderId         Int?
+  amount          Int
+  transferContent String
+  bankName        String?
+  accountNumber   String?
+  rawPayload      String
+  status          String    @default("PENDING")
+  verifiedBy      String?
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, status])
+}
+
+model Invoice {
+  id            Int      @id @default(autoincrement())
+  invoiceCode   String   @unique
+  orderId       Int      @unique
+  userId        String
+  amount        Int
+  paymentMethod String   @default("Bank Transfer")
+  messageId     String?
+  channelId     String?
+  issuedAt      DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+  user  User  @relation(fields: [userId], references: [discordId])
+
+  @@index([userId])
+}
+
+model MonthlySnapshot {
+  id           Int      @id @default(autoincrement())
+  guildId      String
+  year         Int
+  month        Int
+  totalRevenue Int
+  orderCount   Int
+  rankingsJson String
+  generatedAt  DateTime @default(now())
+
+  @@unique([guildId, year, month])
+}
+
+model Feedback {
+  id             Int      @id @default(autoincrement())
+  orderId        Int      @unique
+  userId         String
+  productId      Int?
+  productName    String
+  staffId        String?
+  rating         Int
+  content        String
+  messageId      String?
+  channelId      String?
+  status         String   @default("APPROVED")
+  moderatedBy    String?
+  moderationNote String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  order   Order    @relation(fields: [orderId], references: [id])
+  user    User     @relation(fields: [userId], references: [discordId])
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([staffId])
+}
+
+model RecruitmentPosition {
+  id          Int      @id @default(autoincrement())
+  guildId     String
+  key         String
+  name        String
+  description String?
+  roleId      String?
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([guildId, key])
+}
+
+model Application {
+  id              Int       @id @default(autoincrement())
+  applicationCode String    @unique
+  guildId         String
+  applicantId     String
+  discordUsername String
+  age             String
+  positionKey     String
+  positionName    String
+  experience      String
+  skills          String
+  reason          String
+  status          String    @default("PENDING")
+  reviewerId      String?
+  reviewNote      String?
+  reviewMessageId String?
+  reviewChannelId String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  applicant User @relation(fields: [applicantId], references: [discordId])
+
+  @@index([guildId, applicantId, status])
+}
+
+model Staff {
+  id            Int       @id @default(autoincrement())
+  guildId       String
+  userId        String
+  roleTitle     String
+  discordRoleId String?
+  isActive      Boolean   @default(true)
+  addedById     String
+  addedAt       DateTime  @default(now())
+  removedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [discordId])
+
+  @@unique([guildId, userId])
+  @@index([guildId, isActive])
+}
+
+model StaffActivity {
+  id              Int      @id @default(autoincrement())
+  guildId         String
+  staffUserId     String
+  actionType      String
+  targetId        String?
+  ticketId        Int?
+  orderId         Int?
+  durationSeconds Int?
+  details         String?
+  createdAt       DateTime @default(now())
+
+  staff User @relation(fields: [staffUserId], references: [discordId])
+
+  @@index([guildId, staffUserId, createdAt])
+  @@index([actionType])
+}
+
+model ModerationRecord {
+  id              Int       @id @default(autoincrement())
+  caseNumber      Int
+  guildId         String
+  targetUserId    String
+  moderatorId     String
+  action          String
+  reason          String
+  durationSeconds Int?
+  active          Boolean   @default(true)
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  target User @relation(fields: [targetUserId], references: [discordId])
+
+  @@unique([guildId, caseNumber])
+  @@index([guildId, targetUserId, action])
+}
+
+model ServerLog {
+  id          Int      @id @default(autoincrement())
+  guildId     String
+  category    String
+  actorId     String?
+  targetId    String?
+  channelId   String?
+  action      String
+  result      String   @default("SUCCESS")
+  detailsJson String   @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@index([guildId, category, createdAt])
+}
+
+model LogConfig {
+  id        Int      @id @default(autoincrement())
+  guildId   String
+  category  String
+  channelId String?
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, category])
+}
+
+model RoleConfiguration {
+  id          Int      @id @default(autoincrement())
+  guildId     String
+  type        String
+  roleId      String
+  panelId     String?
+  channelId   String?
+  messageId   String?
+  emoji       String?
+  label       String?
+  description String?
+  style       String?  @default("Secondary")
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([guildId, type])
+  @@index([messageId])
+}
+
+model PersistentPanel {
+  id         Int      @id @default(autoincrement())
+  guildId    String
+  panelType  String
+  channelId  String
+  messageId  String   @unique
+  configJson String   @default("{}")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([guildId, panelType])
+  @@index([channelId])
+}
+
+model EmbedTemplate {
+  id               Int      @id @default(autoincrement())
+  guildId          String
+  name             String
+  title            String?
+  description      String?
+  color            String   @default("#6D28D9")
+  thumbnailUrl     String?
+  bannerUrl        String?
+  footerText       String?
+  footerIconUrl    String?
+  authorName       String?
+  authorIconUrl    String?
+  includeTimestamp Boolean  @default(true)
+  fieldsJson       String   @default("[]")
+  buttonsJson      String   @default("[]")
+  createdById      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([guildId, name])
+}
+
+model FiveMSubmission {
+  id              Int       @id @default(autoincrement())
+  submissionCode  String    @unique
+  guildId         String
+  type            String
+  applicantId     String
+  title           String
+  payloadJson     String
+  status          String    @default("PENDING")
+  reviewerId      String?
+  reviewNote      String?
+  reviewMessageId String?
+  reviewChannelId String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  applicant User @relation(fields: [applicantId], references: [discordId])
+
+  @@index([guildId, type, status])
+}

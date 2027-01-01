@@ -36,8 +36,12 @@ export const metadata: Metadata = {
     template: "%s | ANGELOFBKM STUDIO",
   },
   icons: {
-    icon: "/branding/logo.png",
-    apple: "/branding/logo.png",
+    icon: [
+      { url: "/branding/logo-rounded.png", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/branding/logo-rounded.png",
+    apple: "/branding/logo-rounded.png",
   },
   description:
     "DREAM • CREATE • GROW. Cửa hàng tài nguyên FiveM (Launcher, Script, Maps/MLO), Minecraft Modpack, Discord Bot & Dịch vụ Cày Thuê uy tín hàng đầu của ANGELOFBKM STUDIO.",
@@ -88,7 +92,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060609",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
 };
@@ -108,7 +112,7 @@ export default async function RootLayout({
       lang={prefs.locale}
       className={`${inter.variable} ${beVietnamPro.variable} dark`}
     >
-      <body className="min-h-screen bg-[#060609] text-white antialiased selection:bg-[#E11D48]/40 selection:text-white">
+      <body className="min-h-screen bg-black text-white antialiased selection:bg-[#E11D48]/40 selection:text-white">
         <StoreProvider
           siteConfig={siteConfig}
           initialLocale={prefs.locale}

@@ -48,7 +48,14 @@ export async function PATCH(
     }
 
     const d = parsed.data;
-    const updateData: Record<string, unknown> = { ...d };
+    const {
+      publishToDiscord: _ignorePublish,
+      discordRoomKey: _ignoreRoom,
+      ...restFields
+    } = d;
+    void _ignorePublish;
+    void _ignoreRoom;
+    const updateData: Record<string, unknown> = { ...restFields };
 
     if (d.priceCents !== undefined || d.compareAtCents !== undefined) {
       const current = await prisma.product.findUnique({ where: { id } });

@@ -7,6 +7,13 @@ node_modules/
 .next/
 out/
 build/
+dist/
+
+# Discord Bot runtime files
+discord-bot/dist/
+discord-bot/data/
+discord-bot/logs/
+!discord-bot/.env.example
 
 # Environment variables (NEVER commit real secrets)
 .env*

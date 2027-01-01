@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 import { getPublicSiteConfig } from "@/lib/data/marketplace";
 import {
+  getDiscordGuildStats,
+  getDiscordTeamMembers,
+} from "@/lib/discord/studio";
+import { DiscordTeamSection } from "@/components/community/DiscordTeamSection";
+import {
   CrimsonAmbientBackdrop,
   RevealIn,
   ScrollScaleCard,
@@ -30,9 +35,11 @@ export const metadata: Metadata = {
 };
 
 export default async function CommunityPage() {
-  const [siteConfig, prefs] = await Promise.all([
+  const [siteConfig, prefs, teamMembers, guildStats] = await Promise.all([
     getPublicSiteConfig(),
     getServerPreferences(),
+    getDiscordTeamMembers(),
+    getDiscordGuildStats(),
   ]);
   const t = (vi: string, en: string) => tr(prefs.locale, vi, en);
 
@@ -200,6 +207,14 @@ export default async function CommunityPage() {
         </div>
       </section>
       </ScrollScaleCard>
+
+      <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+        <DiscordTeamSection
+          members={teamMembers}
+          guildStats={guildStats}
+          discordInviteUrl={siteConfig.discordInviteUrl}
+        />
+      </div>
 
       <RevealIn className="mt-14">
         <h2 className="text-chrome font-display text-2xl font-bold">

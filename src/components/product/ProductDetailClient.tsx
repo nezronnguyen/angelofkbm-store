@@ -158,6 +158,12 @@ export function ProductDetailClient({
   }
 
   const alternateCurrency = currency === "VND" ? "USD" : "VND";
+  const hasFreeDownloadLink = Boolean(
+    (product.isFree || product.priceCents === 0) &&
+      product.fileKey &&
+      /^https?:\/\//i.test(product.fileKey.trim())
+  );
+  const freeDownloadHref = `/api/products/${encodeURIComponent(product.slug)}/download`;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -663,41 +669,85 @@ export function ProductDetailClient({
               </div>
 
               <div className="mt-6 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  className="btn-crimson-glow flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold text-white transition"
-                >
-                  {product.isFree
-                    ? t("Nhận Miễn Phí Ngay", "Claim Free Release")
-                    : t("Mua Ngay", "Purchase Now")}
-                </button>
+                {hasFreeDownloadLink ? (
+                  <div className="grid grid-cols-5 gap-2">
+                    <a
+                      href={freeDownloadHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="col-span-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3.5 text-sm font-extrabold text-black shadow-[0_0_26px_rgba(16,185,129,0.45)] transition hover:bg-emerald-400"
+                    >
+                      <Download className="h-4 w-4" />
+                      {t("Tải Xuống Miễn Phí Ngay", "Download Free Now")}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => toggleWishlist(product)}
+                      aria-label={t("Lưu vào yêu thích", "Toggle wishlist")}
+                      className={cn(
+                        "col-span-1 flex items-center justify-center rounded-xl border transition",
+                        wishlisted
+                          ? "border-[#E11D48] bg-[#E11D48]/20 text-[#FDA4AF]"
+                          : "border-white/10 bg-[#141118] text-[#9295A5] hover:text-white"
+                      )}
+                    >
+                      <Heart
+                        className={cn("h-4 w-4", wishlisted && "fill-[#E11D48]")}
+                      />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleBuyNow}
+                      className="btn-crimson-glow flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold text-white transition"
+                    >
+                      {product.isFree
+                        ? t("Nhận Miễn Phí Ngay", "Claim Free Release")
+                        : t("Mua Ngay", "Purchase Now")}
+                    </button>
 
-                <div className="grid grid-cols-5 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => addToCart(product, true)}
-                    className="col-span-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#141118] px-4 py-3 text-xs font-semibold text-white transition hover:border-[#E11D48]/60"
+                    <div className="grid grid-cols-5 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => addToCart(product, true)}
+                        className="col-span-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#141118] px-4 py-3 text-xs font-semibold text-white transition hover:border-[#E11D48]/60"
+                      >
+                        <ShoppingCart className="h-4 w-4 text-[#E11D48]" />
+                        {t("Thêm Vào Giỏ Hàng", "Add to Cart")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(product)}
+                        aria-label={t("Lưu vào yêu thích", "Toggle wishlist")}
+                        className={cn(
+                          "col-span-1 flex items-center justify-center rounded-xl border transition",
+                          wishlisted
+                            ? "border-[#E11D48] bg-[#E11D48]/20 text-[#FDA4AF]"
+                            : "border-white/10 bg-[#141118] text-[#9295A5] hover:text-white"
+                        )}
+                      >
+                        <Heart
+                          className={cn("h-4 w-4", wishlisted && "fill-[#E11D48]")}
+                        />
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {product.discordPurchaseUrl && (
+                  <a
+                    href={product.discordPurchaseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#5865F2]/40 bg-[#5865F2]/15 px-4 py-2.5 text-xs font-semibold text-[#C7D2FE] transition hover:bg-[#5865F2]/25"
                   >
-                    <ShoppingCart className="h-4 w-4 text-[#E11D48]" />
-                    {t("Thêm Vào Giỏ Hàng", "Add to Cart")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleWishlist(product)}
-                    aria-label={t("Lưu vào yêu thích", "Toggle wishlist")}
-                    className={cn(
-                      "col-span-1 flex items-center justify-center rounded-xl border transition",
-                      wishlisted
-                        ? "border-[#E11D48] bg-[#E11D48]/20 text-[#FDA4AF]"
-                        : "border-white/10 bg-[#141118] text-[#9295A5] hover:text-white"
-                    )}
-                  >
-                    <Heart
-                      className={cn("h-4 w-4", wishlisted && "fill-[#E11D48]")}
-                    />
-                  </button>
-                </div>
+                    <MessageSquare className="h-4 w-4" />
+                    {t("Xem Bài Đăng Trên Discord", "View Post on Discord")}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
 
                 <a
                   href={

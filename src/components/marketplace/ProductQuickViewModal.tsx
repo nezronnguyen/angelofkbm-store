@@ -344,6 +344,15 @@ export function ProductQuickViewModal() {
   );
   const wishlisted = product ? isWishlisted(product.id) : false;
   const alternateCurrency = currency === "VND" ? "USD" : "VND";
+  const hasFreeDownloadLink = Boolean(
+    product &&
+      (product.isFree || product.priceCents === 0) &&
+      product.fileKey &&
+      /^https?:\/\//i.test(product.fileKey.trim())
+  );
+  const freeDownloadHref = product
+    ? `/api/products/${encodeURIComponent(product.slug)}/download`
+    : "#";
 
   return (
     <AnimatePresence>
@@ -692,45 +701,80 @@ export function ProductQuickViewModal() {
                   )}
                 </div>
 
-                {/* Nút CTA chính nổi bật (giống nút Download Resource vàng nhưng theo tông Crimson-Studio) */}
+                {/* Nút CTA chính nổi bật */}
                 <div className="mt-3.5 space-y-2">
-                  <button
-                    type="button"
-                    onClick={handleBuyNow}
-                    className="btn-crimson-glow flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white"
-                  >
-                    {product.isFree ? (
-                      <>
-                        <Download className="h-4 w-4" />
-                        {t("Nhận Tài Nguyên Miễn Phí", "Download Free Resource")}
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart className="h-4 w-4" />
-                        {t("Mua Ngay", "Purchase Resource")}
-                      </>
-                    )}
-                  </button>
-
-                  <div className="grid grid-cols-2 gap-2">
+                  {hasFreeDownloadLink ? (
+                    <a
+                      href={freeDownloadHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        notify(
+                          t(
+                            "Đang mở link tải xuống miễn phí...",
+                            "Opening free download link..."
+                          )
+                        )
+                      }
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-extrabold text-black shadow-[0_0_26px_rgba(16,185,129,0.45)] transition hover:bg-emerald-400"
+                    >
+                      <Download className="h-4 w-4" />
+                      {t("Tải Xuống Miễn Phí", "Download Free Now")}
+                    </a>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => addToCart(product, true)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#181420] py-2 text-xs font-semibold text-white transition hover:border-[#E11D48]/60"
+                      onClick={handleBuyNow}
+                      className="btn-crimson-glow flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white"
                     >
-                      <ShoppingCart className="h-3.5 w-3.5 text-[#FF1E42]" />
-                      {t("Thêm Giỏ", "Add Cart")}
+                      {product.isFree ? (
+                        <>
+                          <Download className="h-4 w-4" />
+                          {t("Nhận Tài Nguyên Miễn Phí", "Download Free Resource")}
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingCart className="h-4 w-4" />
+                          {t("Mua Ngay", "Purchase Resource")}
+                        </>
+                      )}
                     </button>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {hasFreeDownloadLink ? (
+                      <Link
+                        href={`/product/${product.slug}`}
+                        onClick={closeProductModal}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#181420] py-2 text-xs font-semibold text-white transition hover:border-emerald-400/60"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5 text-emerald-400" />
+                        {t("Chi Tiết", "Full Page")}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => addToCart(product, true)}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#181420] py-2 text-xs font-semibold text-white transition hover:border-[#E11D48]/60"
+                      >
+                        <ShoppingCart className="h-3.5 w-3.5 text-[#FF1E42]" />
+                        {t("Thêm Giỏ", "Add Cart")}
+                      </button>
+                    )}
                     <a
                       href={
-                        product.discordTicketUrl || siteConfig.discordTicketUrl
+                        product.discordPurchaseUrl ||
+                        product.discordTicketUrl ||
+                        siteConfig.discordTicketUrl
                       }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E11D48]/35 bg-[#E11D48]/12 py-2 text-xs font-semibold text-[#FECDD3] transition hover:bg-[#E11D48]/25"
                     >
                       <Ticket className="h-3.5 w-3.5 text-[#FF1E42]" />
-                      {t("Ticket Discord", "Discord Ticket")}
+                      {product.discordPurchaseUrl
+                        ? t("Xem Trên Discord", "View on Discord")
+                        : t("Ticket Discord", "Discord Ticket")}
                     </a>
                   </div>
 

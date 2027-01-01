@@ -52,10 +52,22 @@ export const createTicketSchema = z.object({
 });
 
 export const adminProductSchema = z.object({
-  name: z.string().trim().min(3).max(140),
-  slug: z.string().trim().min(3).max(140).optional(),
-  shortDescription: z.string().trim().min(10).max(320),
-  description: z.string().trim().min(20).max(10000),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Tên sản phẩm cần ít nhất 2 ký tự")
+    .max(140, "Tên sản phẩm tối đa 140 ký tự"),
+  slug: z.string().trim().min(2).max(140).optional(),
+  shortDescription: z
+    .string()
+    .trim()
+    .min(2, "Mô tả ngắn cần ít nhất 2 ký tự")
+    .max(320, "Mô tả ngắn tối đa 320 ký tự"),
+  description: z
+    .string()
+    .trim()
+    .min(2, "Mô tả chi tiết cần ít nhất 2 ký tự")
+    .max(10000, "Mô tả chi tiết tối đa 10.000 ký tự"),
   marketplace: z.enum([
     "FIVEM",
     "MINECRAFT",
@@ -64,9 +76,19 @@ export const adminProductSchema = z.object({
     "SERVICES",
     "DIGITAL",
   ]),
-  categoryId: z.string().min(1),
-  priceCents: z.number().int().min(0).max(50_000_000),
-  compareAtCents: z.number().int().min(0).max(50_000_000).nullable().optional(),
+  categoryId: z.string().trim().optional().default(""),
+  priceCents: z
+    .number({ message: "Giá bán phải là số hợp lệ" })
+    .int("Giá bán phải là số nguyên")
+    .min(0, "Giá bán không được âm")
+    .max(2_000_000_000, "Giá bán vượt quá giới hạn cho phép (tối đa 500 tỷ VNĐ / $20.000.000)"),
+  compareAtCents: z
+    .number()
+    .int()
+    .min(0)
+    .max(2_000_000_000, "Giá gốc vượt quá giới hạn cho phép")
+    .nullable()
+    .optional(),
   isFree: z.boolean().default(false),
   isFeatured: z.boolean().default(false),
   isTrending: z.boolean().default(false),
@@ -82,19 +104,21 @@ export const adminProductSchema = z.object({
   requirements: z.array(z.string().trim().max(240)).default([]),
   installSteps: z.array(z.string().trim().max(320)).default([]),
   version: z.string().trim().max(32).default("1.0.0"),
-  fileKey: z.string().trim().max(300).nullable().optional(),
+  fileKey: z.string().trim().max(1000).nullable().optional(),
   fileSizeLabel: z.string().trim().max(40).nullable().optional(),
   estimatedDelivery: z.string().trim().max(120).nullable().optional(),
   discordPurchaseUrl: z.string().trim().max(300).nullable().optional(),
   discordTicketUrl: z.string().trim().max(300).nullable().optional(),
   purchaseInstructions: z.string().trim().max(1000).nullable().optional(),
+  publishToDiscord: z.boolean().optional().default(true),
+  discordRoomKey: z.string().trim().max(40).optional().default("auto"),
 });
 
 export const adminDiscountSchema = z.object({
   code: z.string().trim().min(3).max(32).transform((v) => v.toUpperCase()),
   description: z.string().trim().max(200).optional().or(z.literal("")),
   type: z.enum(["PERCENTAGE", "FIXED_CENTS"]),
-  value: z.number().int().min(1).max(100000),
+  value: z.number().int().min(1).max(2_000_000_000),
   minOrderCents: z.number().int().min(0).default(0),
   maxUses: z.number().int().min(1).nullable().optional(),
   active: z.boolean().default(true),

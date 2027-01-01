@@ -76,22 +76,25 @@ export async function GET(
       );
     }
 
-    if (!entitlement.product.fileKey) {
+    if (!entitlement.product.fileKey?.trim()) {
       return NextResponse.json(
         {
           error:
-            "Sản phẩm này là dịch vụ trực tiếp hoặc bàn giao qua Ticket Discord, không phải tệp ZIP tải tự động.",
+            "Sản phẩm này chưa có link tải trực tiếp. Vui lòng mở Ticket Discord kèm Mã Đơn Hàng để Staff gửi tệp.",
         },
         { status: 400 }
       );
     }
 
-    if (!isStorageConfigured()) {
+    const rawKey = entitlement.product.fileKey.trim();
+    const isDirectUrl = /^https?:\/\//i.test(rawKey);
+
+    if (!isDirectUrl && !isStorageConfigured()) {
       return NextResponse.json(
         {
           error:
-            "Kho lưu trữ tệp S3 chưa được cấu hình. Vui lòng mở Ticket Discord kèm Mã Đơn Hàng để Staff gửi tệp trực tiếp.",
-          fileKey: entitlement.product.fileKey,
+            "Sản phẩm này đang dùng mã lưu trữ nội bộ (chưa gắn link tải trực tiếp). Vui lòng mở Ticket Discord kèm Mã Đơn Hàng để Staff gửi tệp hoặc gắn link tải trong Admin.",
+          fileKey: rawKey,
         },
         { status: 503 }
       );
@@ -118,13 +121,18 @@ export async function GET(
       );
     }
 
-    const signedUrl = await createPresignedDownloadUrl(
-      entitlement.product.fileKey,
-      `${entitlement.product.slug}-v${entitlement.product.version}.zip`,
-      300
-    );
+    let resolvedUrl: string | null = null;
+    if (isDirectUrl) {
+      resolvedUrl = rawKey;
+    } else {
+      resolvedUrl = await createPresignedDownloadUrl(
+        rawKey,
+        `${entitlement.product.slug}-v${entitlement.product.version}.zip`,
+        300
+      );
+    }
 
-    if (!signedUrl) {
+    if (!resolvedUrl) {
       await prisma.download
         .update({
           where: { id: entitlement.id },
@@ -143,8 +151,8 @@ export async function GET(
     });
 
     return NextResponse.json({
-      downloadUrl: signedUrl,
-      expiresInSeconds: 300,
+      downloadUrl: resolvedUrl,
+      expiresInSeconds: isDirectUrl ? null : 300,
       remainingDownloads: Math.max(
         0,
         entitlement.maxDownloads - (entitlement.downloadCount + 1)

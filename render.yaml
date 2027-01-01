@@ -1,0 +1,79 @@
+services:
+  - type: web
+    name: angelofbkm-studio
+    runtime: node
+    # 'free' cho phép deploy ngay không cần thẻ (kết hợp UptimeRobot ping mỗi 5 phút).
+    # Đổi sang 'starter' ($7/tháng) để chạy 24/7 chuyên dụng không bao giờ ngủ.
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install && npm run build:unified
+    startCommand: npm run start:unified
+    healthCheckPath: /api/system-health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TZ
+        value: Asia/Ho_Chi_Minh
+      - key: BOT_ENABLED
+        value: "true"
+      - key: AUTO_DEPLOY_COMMANDS
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: NEXTAUTH_URL
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: DISCORD_GUILD_ID
+        value: "1584906430740303962"
+      - key: DISCORD_ADMIN_ROLE_IDS
+        value: "1584906430740303969"
+      - key: DISCORD_STAFF_ROLE_IDS
+        value: "1584906430740303968"
+      - key: DISCORD_CUSTOMER_ROLE_ID
+        value: "1584906430740303964"
+      - key: DISCORD_BOT_API_SECRET
+        sync: false
+      - key: BANK_NAME
+        value: ACB
+      - key: BANK_BIN
+        value: "970416"
+      - key: BANK_ACCOUNT_NUMBER
+        sync: false
+      - key: BANK_ACCOUNT_HOLDER
+        value: ANGELOFBKM STUDIO
+      - key: PAYMENT_PROVIDER
+        value: SEPAY
+      - key: PAYMENT_API_KEY
+        sync: false
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      - key: SEPAY_ENV
+        value: production
+      - key: SEPAY_MERCHANT_ID
+        sync: false
+      - key: SEPAY_SECRET_KEY
+        sync: false
+      - key: SEPAY_IPN_SECRET_KEY
+        sync: false
+      - key: PAYMENT_LOG_CHANNEL_ID
+        sync: false
+      - key: INVOICE_CHANNEL_ID
+        sync: false
+      - key: TICKET_CATEGORY_ID
+        sync: false
+      - key: TICKET_LOG_CHANNEL_ID
+        sync: false
+      - key: ADMIN_SEED_EMAIL
+        value: owner@angelofbkm.store
+      - key: ADMIN_SEED_PASSWORD
+        sync: false

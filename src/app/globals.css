@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg-primary: #060609;
-  --color-bg-secondary: #0e0c12;
-  --color-bg-card: #141118;
-  --color-bg-elevated: #1c1722;
+  --color-bg-primary: #000000;
+  --color-bg-secondary: #08080c;
+  --color-bg-card: #0e0e13;
+  --color-bg-elevated: #16151d;
   --color-accent-primary: #e11d48;
   --color-accent-secondary: #dc2626;
   --color-accent-bright: #ff1e42;
@@ -18,9 +18,9 @@
 
 :root {
   color-scheme: dark;
-  --bg-primary: #060609;
-  --bg-secondary: #0e0c12;
-  --bg-card: #141118;
+  --bg-primary: #000000;
+  --bg-secondary: #08080c;
+  --bg-card: #0e0e13;
   --accent-primary: #e11d48;
   --accent-secondary: #dc2626;
   --accent-bright: #ff1e42;
@@ -34,15 +34,12 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #060609;
+  background-color: #000000;
   color: #f8fafc;
 }
 
 body {
-  background-color: #060609;
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% -12%, rgba(225, 29, 72, 0.14), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 95% 20%, rgba(185, 28, 28, 0.08), transparent 60%);
+  background-color: #000000;
   color: #f8fafc;
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -54,21 +51,259 @@ body {
   font-family: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* ================= ANGELOFBKM STUDIO GLASS & CARDS ================= */
+/* ================= EXACT WATS STUDIO FLUID LAYOUT CONTAINERS ================= */
+.container-fluid {
+  width: 100%;
+  max-width: 1536px;
+  margin-inline: auto;
+}
+
+.section-px-fluid {
+  padding-left: max(1.5rem, 5vw);
+  padding-right: max(1.5rem, 5vw);
+}
+
+/* ================= EXACT WATS STUDIO CUSTOM METALLIC CURSOR ================= */
+@media (hover: hover) and (pointer: fine) {
+  html,
+  body,
+  * {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cdefs%3E%3ClinearGradient id='cL' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f4f4f5'/%3E%3Cstop offset='100%25' stop-color='%23a1a1aa'/%3E%3C/linearGradient%3E%3ClinearGradient id='cR' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23e4e4e7'/%3E%3C/linearGradient%3E%3ClinearGradient id='cRim' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%2371717a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 1.5 L15.5 10.4 C10.9 10.2 7.0 11.9 3.7 16.5 Z' fill='none' stroke='%23000000' stroke-opacity='0.75' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M2 1.5 L15.5 10.4 C10.9 10.2 7.0 11.9 3.7 16.5 Z' fill='none' stroke='url(%23cRim)' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M2 1.5 L15.5 10.4 C10.9 10.2 7.0 11.9 3.7 16.5 Z' fill='url(%23cL)'/%3E%3Cpath d='M2 1.5 L15.5 10.4 C13.2 10.3 11.08 10.68 9.11 11.65 Z' fill='url(%23cR)'/%3E%3C/svg%3E") 2 2, auto !important;
+  }
+
+  a,
+  button,
+  [role="button"],
+  summary,
+  label[for],
+  select,
+  .cursor-pointer {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cdefs%3E%3ClinearGradient id='cL2' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23d4d4d8'/%3E%3C/linearGradient%3E%3ClinearGradient id='cR2' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23fafafa'/%3E%3C/linearGradient%3E%3ClinearGradient id='cRim2' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23a1a1aa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 1.5 L15.5 10.4 C10.9 10.2 7.0 11.9 3.7 16.5 Z' fill='none' stroke='%23000000' stroke-opacity='0.8' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M2 1.5 L15.5 10.4 C10.9 10.2 7.0 11.9 3.7 16.5 Z' fill='none' stroke='url(%23cRim2)' stroke-width='1.65' stroke-linejoin='round'/%3E%3Cpath d='M2 1.5 L15.5 10.4 C10.9 10.2 7.0 11.9 3.7 16.5 Z' fill='url(%23cL2)'/%3E%3Cpath d='M2 1.5 L15.5 10.4 C13.2 10.3 11.08 10.68 9.11 11.65 Z' fill='url(%23cR2)'/%3E%3C/svg%3E") 2 2, pointer !important;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  textarea {
+    cursor: text !important;
+  }
+}
+
+/* ================= EXACT WATS STUDIO VEIL SCRIM & GLOSS BUTTONS ================= */
+.studio-veil-scrim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 90% at 16% 4%, rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.56) 62%, rgba(0, 0, 0, 0.96)),
+    linear-gradient(
+      rgba(0, 0, 0, 0.45),
+      rgba(0, 0, 0, 0.05) 36%,
+      rgba(0, 0, 0, 0.5) 68%,
+      rgba(0, 0, 0, 0.95) 88%,
+      #000000 95% 100%
+    );
+}
+
+@media (max-width: 900px) {
+  .studio-veil-scrim {
+    background:
+      radial-gradient(100% 90% at 20% 0%, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.72) 70%, rgba(0, 0, 0, 0.97)),
+      linear-gradient(
+        rgba(0, 0, 0, 0.5),
+        rgba(0, 0, 0, 0.14) 40%,
+        rgba(0, 0, 0, 0.6) 72%,
+        rgba(0, 0, 0, 0.95) 88%,
+        #000000 95% 100%
+      );
+  }
+}
+
+.studio-btn-chrome {
+  position: relative;
+  isolation: isolate;
+  color: #09090b;
+  transition: transform 0.15s ease;
+}
+
+.studio-btn-chrome::before,
+.studio-btn-chrome::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.studio-btn-chrome::before {
+  background-image: linear-gradient(#ffffff, #d8d8de);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.9),
+    inset 0 -1px rgba(24, 24, 27, 0.34),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.studio-btn-chrome::after {
+  opacity: 0;
+  background-image: linear-gradient(100deg, #b4b4be, #ffffff 36%, #fafafa 64%, #c8c8d0);
+  transition: opacity 0.22s ease;
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px rgba(39, 39, 42, 0.36),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.studio-btn-chrome:hover::after {
+  opacity: 1;
+}
+
+.studio-btn-static:hover::after {
+  opacity: 0;
+}
+
+.studio-gloss {
+  color: #09090b;
+  background-image: linear-gradient(125deg, #e4e4e7, #b4b4bd 30%, #ffffff 54%, #a1a1aa 80%, #d4d4d8);
+  box-shadow:
+    inset 0 1.5px rgba(255, 255, 255, 0.85),
+    inset 0 -2px rgba(39, 39, 42, 0.42),
+    0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.studio-btn-dark {
+  position: relative;
+  isolation: isolate;
+  color: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.studio-btn-dark::before,
+.studio-btn-dark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.studio-btn-dark::before {
+  background-image: linear-gradient(#27272a, #141417);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.26),
+    inset 0 -1px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.studio-btn-dark::after {
+  opacity: 0;
+  background-image: linear-gradient(100deg, #52525b, #27272a 38%, #323238 66%, #63636e);
+  transition: opacity 0.22s ease;
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.4),
+    inset 0 -1px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.studio-btn-dark:hover::after {
+  opacity: 1;
+}
+
+/* Exact Wats FiveM animated glow shimmer word */
+@keyframes fivemGlowShimmer {
+  0% {
+    background-position: 0%;
+  }
+  100% {
+    background-position: 166.667%;
+  }
+}
+
+.fivem-glow-text {
+  position: relative;
+  display: inline-block;
+  margin: 0 -0.08em -0.06em;
+  padding: 0 0.08em 0.06em;
+  color: transparent;
+  text-shadow:
+    0 0 8px rgba(251, 146, 60, 0.45),
+    0 0 24px rgba(249, 115, 22, 0.36);
+}
+
+.fivem-glow-text::after {
+  content: attr(data-glow);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  pointer-events: none;
+  text-shadow: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    #ffedd5,
+    #fb923c 22%,
+    #fdba74 42%,
+    #ea580c,
+    #f97316 78%,
+    #ffedd5
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: 4.7s linear infinite fivemGlowShimmer;
+}
+
+/* ================= TERMINAL CALLOUT TAG SHEEN (WATS HERO) ================= */
+@keyframes codeTagSheen {
+  0% {
+    transform: translate(-140%) skew(-18deg);
+  }
+  45%,
+  100% {
+    transform: translate(240%) skew(-18deg);
+  }
+}
+
+.hero-code-tag {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-code-tag::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0),
+    rgba(9, 9, 11, 0.08),
+    rgba(255, 255, 255, 0),
+    transparent
+  );
+  animation: 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite codeTagSheen;
+}
+
+/* ================= GLASS, CARDS & TYPOGRAPHY ================= */
 .vault-glass {
-  background: rgba(12, 10, 16, 0.8);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background: rgba(5, 5, 8, 0.82);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
 }
 
 .vault-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(24, 19, 29, 0.96) 0%, rgba(18, 15, 22, 0.98) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: linear-gradient(180deg, rgba(16, 16, 22, 0.94) 0%, rgba(10, 10, 14, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   transition:
-    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    border-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vault-card::before {
@@ -83,15 +318,15 @@ body {
 }
 
 .vault-card:hover {
-  border-color: rgba(225, 29, 72, 0.5);
+  border-color: rgba(255, 255, 255, 0.22);
   transform: translateY(-3px);
   box-shadow:
-    0 18px 40px -16px rgba(225, 29, 72, 0.34),
-    0 0 0 1px rgba(225, 29, 72, 0.14);
+    0 20px 44px -18px rgba(225, 29, 72, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .vault-card:hover::before {
-  background: linear-gradient(90deg, transparent, rgba(255, 30, 66, 0.9), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
 }
 
 .vault-grid-bg {
@@ -101,9 +336,8 @@ body {
   background-size: 42px 42px;
 }
 
-/* ================= METALLIC CHROME & CRIMSON TYPOGRAPHY ================= */
 .text-chrome {
-  background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 55%, #9ca3af 100%);
+  background: linear-gradient(115deg, #ffffff 0%, #e4e4e7 38%, #a1a1aa 75%, #fafafa 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -117,51 +351,70 @@ body {
   filter: drop-shadow(0 0 22px rgba(225, 29, 72, 0.35));
 }
 
-/* ================= GLOSSY CRIMSON SHIMMER CTA BUTTON ================= */
 .btn-crimson-glow {
   position: relative;
   overflow: hidden;
   background: linear-gradient(135deg, #e11d48 0%, #dc2626 55%, #be123c 100%);
   box-shadow:
-    0 0 26px rgba(225, 29, 72, 0.38),
+    0 0 26px rgba(225, 29, 72, 0.36),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
   transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
-}
-
-.btn-crimson-glow::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -120%;
-  width: 75%;
-  height: 100%;
-  background: linear-gradient(
-    110deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.32) 50%,
-    transparent 100%
-  );
-  transform: skewX(-20deg);
-  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
 }
 
 .btn-crimson-glow:hover {
   transform: translateY(-1.5px);
   filter: brightness(1.06);
   box-shadow:
-    0 0 36px rgba(255, 30, 66, 0.58),
-    0 12px 26px -10px rgba(225, 29, 72, 0.6),
+    0 0 36px rgba(255, 30, 66, 0.56),
+    0 12px 26px -10px rgba(225, 29, 72, 0.58),
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-.btn-crimson-glow:hover::after {
-  left: 145%;
+/* ================= EXACT WATS HALFTONE FOOTER BANNER ================= */
+.studio-footer-banner {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(200px, 20vw, 256px);
+  margin-top: -12px;
+  background: #000000;
+  overflow: hidden;
 }
 
-/* ================= AMBIENT CRIMSON AURORA MOTION ================= */
+.studio-footer-banner-inner {
+  position: relative;
+  z-index: 1;
+  mix-blend-mode: difference;
+  color: #ffffff;
+  width: 100%;
+  max-width: 1536px;
+  height: 100%;
+  margin-inline: auto;
+  padding: 52px max(1.5rem, 5vw) 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+@media (max-width: 640px) {
+  .studio-footer-banner {
+    height: 188px;
+    margin-top: -8px;
+  }
+  .studio-footer-banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 40px;
+  }
+}
+
+/* ================= AMBIENT AURORA, MARQUEE & STARFIELD ================= */
 @keyframes crimsonBreath {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.45;
     transform: translate3d(0, 0, 0) scale(1);
   }
@@ -172,7 +425,8 @@ body {
 }
 
 @keyframes pulseRing {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 0 0 0 rgba(255, 30, 66, 0.55);
   }
   50% {
@@ -213,13 +467,14 @@ body {
 }
 
 @keyframes starTwinkle {
-  0%, 100% {
-    opacity: 0.16;
+  0%,
+  100% {
+    opacity: 0.14;
     transform: translate3d(0, 0, 0) scale(0.85);
   }
   50% {
-    opacity: 0.85;
-    transform: translate3d(0, -10px, 0) scale(1.25);
+    opacity: 0.72;
+    transform: translate3d(0, -10px, 0) scale(1.2);
   }
 }
 
@@ -231,7 +486,8 @@ body {
 }
 
 @keyframes crimsonRimPulse {
-  0%, 100% {
+  0%,
+  100% {
     border-color: rgba(225, 29, 72, 0.32);
     box-shadow:
       0 32px 100px -15px rgba(225, 29, 72, 0.42),
@@ -256,30 +512,34 @@ body {
   .crimson-live-dot,
   .studio-marquee-track,
   .studio-star-twinkle,
-  .modal-crimson-rim {
+  .modal-crimson-rim,
+  .fivem-glow-text::after,
+  .hero-code-tag::after {
     animation: none;
   }
   .vault-card:hover,
-  .btn-crimson-glow:hover {
+  .btn-crimson-glow:hover,
+  .studio-btn-chrome:hover,
+  .studio-btn-dark:hover {
     transform: none;
   }
 }
 
-/* ================= SLEEK CRIMSON SCROLLBAR ================= */
+/* ================= SLEEK SCROLLBAR ================= */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #060609;
+  background: #000000;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #271b24;
+  background: #222228;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #e11d48;
+  background: #ffffff;
 }

@@ -84,10 +84,15 @@ if (isDiscordOAuthConfigured()) {
           imageUrl = `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.${format}`;
         }
 
+        const verifiedEmail =
+          profile.email && profile.verified !== false
+            ? profile.email.trim().toLowerCase()
+            : null;
+
         return {
           id: profile.id,
           name: profile.global_name ?? profile.username,
-          email: profile.email || `${profile.id}@discord.angelofbkm.local`,
+          email: verifiedEmail || `${profile.id}@discord.angelofbkm.local`,
           image: imageUrl,
         };
       },
@@ -114,27 +119,37 @@ const config: NextAuthConfig = {
   },
   providers,
   callbacks: {
-    async signIn({ user, account, profile }) {
-      if (!isDatabaseConfigured()) return false;
+    async signIn({ user, account }) {
+      if (!isDatabaseConfigured()) {
+        console.warn("[Auth signIn] Denied: database not configured");
+        return "/auth/signin?error=DatabaseUnavailable";
+      }
 
-      if (user.email) {
-        try {
-          const existing = await prisma.user.findUnique({
-            where: { email: user.email.toLowerCase() },
-            select: { id: true, suspended: true },
-          });
-          if (existing?.suspended) return false;
-          // Prevent linking an unverified Discord email onto an existing account
-          if (
-            existing &&
-            account?.provider === "discord" &&
-            (profile as { verified?: boolean } | undefined)?.verified === false
-          ) {
-            return false;
-          }
-        } catch {
-          return false;
+      try {
+        // Check suspension by discordId or email
+        const conditions: Array<{ email?: string; discordId?: string }> = [];
+        if (user.email) {
+          conditions.push({ email: user.email.trim().toLowerCase() });
         }
+        if (account?.provider === "discord" && account.providerAccountId) {
+          conditions.push({ discordId: account.providerAccountId });
+        }
+
+        if (conditions.length > 0) {
+          const existing = await prisma.user.findFirst({
+            where: { OR: conditions },
+            select: { id: true, suspended: true, email: true, role: true },
+          });
+          if (existing?.suspended) {
+            console.warn("[Auth signIn] Denied: account suspended", {
+              userId: existing.id,
+              provider: account?.provider,
+            });
+            return "/auth/signin?error=AccountSuspended";
+          }
+        }
+      } catch (err) {
+        console.error("[Auth signIn] Non-fatal DB check error:", err);
       }
 
       return true;
@@ -207,8 +222,43 @@ const config: NextAuthConfig = {
         discordProfile?.username || discordProfile?.global_name || user.name;
       const discordAvatar =
         discordProfile?.avatar && discordId
-          ? `https://cdn.discordapp.com/avatars/${discordId}/${discordProfile.avatar}.png`
+          ? `https://cdn.discordapp.com/avatars/${discordId}/${discordProfile.avatar}.${
+              discordProfile.avatar.startsWith("a_") ? "gif" : "png"
+            }`
           : user.image;
+
+      // Auto-sync ADMIN role if the Discord member holds an Admin role in our Discord Guild
+      let shouldPromoteAdmin = false;
+      const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+      const guildId = process.env.DISCORD_GUILD_ID?.trim();
+      const adminRoleIds = new Set(
+        (
+          process.env.DISCORD_ADMIN_ROLE_IDS ||
+          "1584906430740303969,1584906432011305146"
+        )
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      );
+      if (botToken && guildId && discordId && adminRoleIds.size > 0) {
+        try {
+          const memberRes = await fetch(
+            `https://discord.com/api/v10/guilds/${encodeURIComponent(guildId)}/members/${encodeURIComponent(discordId)}`,
+            {
+              headers: { Authorization: `Bot ${botToken}` },
+              signal: AbortSignal.timeout(3500),
+            }
+          );
+          if (memberRes.ok) {
+            const member = (await memberRes.json()) as { roles?: string[] };
+            if (member.roles?.some((rid) => adminRoleIds.has(rid))) {
+              shouldPromoteAdmin = true;
+            }
+          }
+        } catch {
+          // Non-fatal role sync check
+        }
+      }
 
       try {
         await prisma.user.update({
@@ -218,6 +268,7 @@ const config: NextAuthConfig = {
             discordUsername,
             discordAvatar,
             image: user.image || discordAvatar,
+            ...(shouldPromoteAdmin ? { role: "ADMIN" } : {}),
           },
         });
       } catch {

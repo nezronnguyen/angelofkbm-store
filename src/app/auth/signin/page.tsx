@@ -23,20 +23,30 @@ function SignInInner() {
   const authErrorCode = searchParams.get("error");
   const initialErrorMessage = !authErrorCode
     ? null
-    : authErrorCode === "OAuthAccountNotLinked"
+    : authErrorCode === "AccountSuspended"
       ? t(
-          "Email Discord này đã tồn tại trên hệ thống. Vui lòng đăng nhập bằng Email/Mật khẩu trước rồi liên kết Discord.",
-          "This Discord email is already registered. Sign in with Email/Password first, then link Discord."
+          "Tài khoản của bạn hiện đang bị quản trị viên tạm khóa. Vui lòng liên hệ Admin trên Discord để mở lại.",
+          "Your account is currently suspended. Please contact an Admin on Discord."
         )
-      : authErrorCode === "AccessDenied"
+      : authErrorCode === "DatabaseUnavailable"
         ? t(
-            "Tài khoản của bạn đã bị từ chối truy cập hoặc email Discord chưa được xác minh.",
-            "Access denied or your Discord email is not verified."
+            "Website chưa kết nối được cơ sở dữ liệu PostgreSQL. Vui lòng thử lại sau ít phút.",
+            "Database connection is temporarily unavailable. Please try again shortly."
           )
-        : t(
-            `Đăng nhập thất bại (${authErrorCode}). Vui lòng thử lại.`,
-            `Sign-in failed (${authErrorCode}). Please try again.`
-          );
+        : authErrorCode === "OAuthAccountNotLinked"
+          ? t(
+              "Email Discord này đã tồn tại trên hệ thống. Vui lòng đăng nhập bằng Email/Mật khẩu trước rồi liên kết Discord.",
+              "This Discord email is already registered. Sign in with Email/Password first, then link Discord."
+            )
+          : authErrorCode === "AccessDenied"
+            ? t(
+                "Bạn đã hủy cấp quyền đăng nhập trên Discord hoặc phiên đăng nhập bị từ chối. Vui lòng bấm Đăng nhập Discord lại.",
+                "Discord login was cancelled or denied. Please try signing in again."
+              )
+            : t(
+                `Đăng nhập thất bại (${authErrorCode}). Vui lòng thử lại.`,
+                `Sign-in failed (${authErrorCode}). Please try again.`
+              );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
