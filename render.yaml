@@ -27,47 +27,38 @@ services:
         value: "true"
       - key: STORE_WEBSITE_URL
         value: https://angelofkbm-store.vercel.app
-      - key: DATABASE_URL
-        sync: false
-      - key: DISCORD_BOT_TOKEN
-        sync: false
       - key: DISCORD_CLIENT_ID
-        sync: false
+        value: "1587869861885911143"
       - key: DISCORD_GUILD_ID
         value: "1584906430740303962"
       - key: ADMIN_ROLE_ID
         value: "1584906430740303969"
       - key: STAFF_ROLE_ID
         value: "1584906430740303968"
-      - key: STORE_WEBSITE_API_KEY
-        sync: false
       - key: BANK_NAME
         value: ACB
       - key: BANK_BIN
         value: "970416"
       - key: BANK_ACCOUNT_NUMBER
-        sync: false
+        value: "29093331"
       - key: BANK_ACCOUNT_HOLDER
         value: ANGELOFBKM STUDIO
       - key: PAYMENT_PROVIDER
         value: SEPAY
-      - key: PAYMENT_API_KEY
+      - key: SEPAY_ENV
+        value: production
+      - key: INVOICE_CHANNEL_ID
+        value: "1587892222345609277"
+      - key: TICKET_CATEGORY_ID
+        value: "1587894728039465261"
+      # --- Chỉ còn đúng 5 biến bí mật cần điền tay trên Render ---
+      - key: DATABASE_URL
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: STORE_WEBSITE_API_KEY
         sync: false
       - key: PAYMENT_WEBHOOK_SECRET
         sync: false
-      - key: SEPAY_ENV
-        value: production
-      - key: SEPAY_MERCHANT_ID
-        sync: false
-      - key: SEPAY_SECRET_KEY
-        sync: false
-      - key: SEPAY_IPN_SECRET_KEY
-        sync: false
       - key: PAYMENT_LOG_CHANNEL_ID
-        sync: false
-      - key: INVOICE_CHANNEL_ID
-        sync: false
-      - key: TICKET_CATEGORY_ID
-        sync: false
-      - key: TICKET_LOG_CHANNEL_ID
         sync: false
