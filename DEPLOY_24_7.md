@@ -1,60 +1,61 @@
-# Hướng Dẫn Chạy Website + Bot Discord 24/24 (Không Cần Mở Máy)
+# Hướng Dẫn Chạy Bot Discord 24/24 Đi Kèm Website `angelofkbm-store.vercel.app`
 
-Hệ thống **ANGELOFBKM STUDIO** đã được gộp chung **Website (Next.js 15)** + **Bot Discord đầy đủ (50 lệnh slash, `.qr`, `!top`, `.done`, Ticket, Anti-Raid, Logging, SePay Webhook)** vào **1 tiến trình duy nhất (`server.mjs`)** dùng chung cơ sở dữ liệu **Neon PostgreSQL**:
+## Tại Sao Bot Không Chạy Trực Tiếp Bên Trong Vercel?
 
-- **Website** dùng schema `public` trên Neon PostgreSQL.
-- **Bot Discord** tự động dùng schema `bot` (`?schema=bot`) trên **cùng database Neon PostgreSQL đó** — không đụng bảng, **không cần bật XAMPP trên máy cá nhân**!
-- **Webhook SePay** chạy chung trên cùng tên miền public (`/webhooks/sepay`, `/webhooks/sepay-ipn`, `/pay/:orderCode`) — **không cần mở `cloudflared` tunnel trên máy cá nhân**!
+**Vercel là nền tảng Serverless**: mỗi khi có người truy cập web, Vercel chỉ bật function lên trong vài giây rồi **tự tắt hoàn toàn** để tiết kiệm tài nguyên.  
+Trong khi đó, **Bot Discord (`discord.js`)** bắt buộc phải giữ kết nối WebSocket (`Gateway`) mở liên tục 24/24 để:
+- Hiển thị trạng thái **Online** trên Discord.
+- Lắng nghe lệnh `.qr`, `!top`, `.done`, Ticket, Anti-Raid, Anti-Spam, Auto-Role và 18 kênh Log.
 
-> **Lưu ý kỹ thuật quan trọng về Vercel:**  
-> Vercel là nền tảng Serverless (tự tắt function sau vài giây khi không có request HTTP), nên **Vercel không thể giữ kết nối WebSocket Gateway 24/7 của Bot Discord**. Để chạy **cả Website + Bot Discord 24/24** giống `wats-studio.onrender.com`, hãy deploy cùng repo GitHub này lên **Render.com** (hoặc **Railway / Koyeb / VPS**). Bản trên Vercel vẫn giữ nguyên hoàn toàn không bị ảnh hưởng.
-
----
-
-## Cách 1: Deploy Chung Website + Bot 24/24 Lên Render.com (Khuyên Dùng)
-
-1. Đẩy code mới nhất lên GitHub (`git push origin main`).
-2. Vào **https://dashboard.render.com** → **New +** → **Blueprint** (hoặc **Web Service**) → chọn repo **`nezronnguyen/angelofkbm-store`**.
-3. Nếu chọn **Web Service** thủ công, nhập đúng 3 dòng sau:
-   - **Runtime:** `Node` (Node 22)
-   - **Build Command:** `npm install && npm run build:unified`
-   - **Start Command:** `npm run start:unified`
-   - **Health Check Path:** `/api/system-health`
-4. Dán các biến môi trường (Environment Variables) vào Render:
-   - **Chung cho Web + Bot:**
-     - `DATABASE_URL` = *(copy nguyên chuỗi Neon PostgreSQL `postgresql://...` từ Vercel Storage)*
-     - `DISCORD_BOT_TOKEN` = *(Token Bot Discord)*
-     - `DISCORD_CLIENT_ID` = *(Client ID ứng dụng Discord)*
-     - `DISCORD_CLIENT_SECRET` = *(Client Secret OAuth Discord)*
-     - `DISCORD_GUILD_ID` = `1584906430740303962`
-     - `AUTH_SECRET` = *(chuỗi bí mật đăng nhập)*
-     - `NEXTAUTH_URL` = `https://<ten-app>.onrender.com`
-     - `NEXT_PUBLIC_SITE_URL` = `https://<ten-app>.onrender.com`
-     - `DISCORD_BOT_API_SECRET` = *(chuỗi bí mật đồng bộ)*
-     - `BOT_ENABLED` = `true`
-     - `AUTO_DEPLOY_COMMANDS` = `true`
-   - **Ngân hàng & SePay (từ `.env` của Bot):**
-     - `BANK_NAME` = `ACB`, `BANK_BIN` = `970416`, `BANK_ACCOUNT_NUMBER`, `BANK_ACCOUNT_HOLDER`
-     - `PAYMENT_PROVIDER` = `SEPAY`, `PAYMENT_API_KEY`, `PAYMENT_WEBHOOK_SECRET`
-     - `SEPAY_ENV` = `production`, `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET_KEY`
-   - **Kênh log & Ticket của Bot (từ `.env` của Bot):**
-     - `PAYMENT_LOG_CHANNEL_ID`, `INVOICE_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `TICKET_LOG_CHANNEL_ID`
-5. Bấm **Deploy**!
-   - Render sẽ tự tạo bảng `schema=bot` trên Neon, tự đăng ký 50 lệnh slash Discord, bật Bot Online 24/24 và chạy Website song song.
-   - Kiểm tra trạng thái sống của cả 2 hệ thống tại:  
-     **`https://<ten-app>.onrender.com/api/system-health`**
-6. Cập nhật **2 link cố định** (chỉ làm 1 lần duy nhất):
-   - **Discord Developer Portal → OAuth2 → Redirects:** thêm `https://<ten-app>.onrender.com/api/auth/callback/discord`
-   - **SePay → Webhook URL:** đổi sang **`https://<ten-app>.onrender.com/webhooks/sepay`** (vĩnh viễn, không cần `cloudflared` nữa!).
-
-> **Mẹo nếu dùng gói Render Free:** Đăng ký miễn phí **UptimeRobot** (https://uptimerobot.com) tạo 1 HTTP Monitor ping `https://<ten-app>.onrender.com/api/system-health` mỗi **5 phút** để Render không tự ngủ đông. (Để Bot không bao giờ bị ngắt 1 giây nào, nên chọn gói Render Starter \$7/tháng hoặc Railway \$5/tháng).
+Do đó, giải pháp **chuẩn nhất, miễn phí và ổn định nhất** là **mô hình Song Song (Vercel + Render)**:
+- **Website giữ nguyên 100% trên Vercel:** **`https://angelofkbm-store.vercel.app`** (không cần đổi link gửi khách, không cần sửa Discord OAuth Redirect!).
+- **Bot Discord + Webhook SePay chạy riêng siêu nhẹ (~70MB RAM) 24/24 trên Render.com** từ chính thư mục `discord-bot/` trong repo GitHub này.
+- **Cả 2 dùng chung đúng 1 Database Neon PostgreSQL** (`public` cho Website Vercel, `bot` cho Bot Discord — không cần XAMPP, không cần `cloudflared`, tắt máy tính Bot vẫn chạy 24/24!).
 
 ---
 
-## Cách 2: Chạy Thử Unified Trên Máy Cá Nhân
+## Setup Trong 3 Phút (Giữ Nguyên Link `angelofkbm-store.vercel.app`)
 
+### Bước 1: Mở Render Blueprint (Tự Động Nhận Cấu Hình)
+1. Vào **https://dashboard.render.com** (đăng nhập bằng tài khoản GitHub `nezronnguyen`).
+2. Bấm **New +** → **Blueprint**.
+3. Chọn repo **`nezronnguyen/angelofkbm-store`** → bấm **Connect**.
+4. Render sẽ tự đọc file `render.yaml` và tạo dịch vụ **`angelofbkm-discord-bot`** (`Root Directory: discord-bot`, gói **Free — \$0**).
+
+### Bước 2: Dán Biến Môi Trường (Copy Từ Vercel & `.env` Cũ Của Bot)
+Điền các biến chưa có giá trị sẵn:
+- **`DATABASE_URL`**: copy đúng chuỗi Neon PostgreSQL (`postgresql://...`) từ **Vercel → Settings → Environment Variables**.
+- **`DISCORD_BOT_TOKEN`**: Token Bot Discord của bạn.
+- **`DISCORD_CLIENT_ID`**: Client ID ứng dụng Discord.
+- **`STORE_WEBSITE_API_KEY`**: copy từ biến `DISCORD_BOT_API_SECRET` trên Vercel.
+- **Thông tin Ngân hàng & SePay** *(copy từ file `.env` trong folder bot cũ)*:
+  - `BANK_ACCOUNT_NUMBER`
+  - `PAYMENT_API_KEY`, `PAYMENT_WEBHOOK_SECRET`
+  - `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET_KEY`
+- **ID Kênh Discord** *(copy từ file `.env` trong folder bot cũ)*:
+  - `PAYMENT_LOG_CHANNEL_ID`, `INVOICE_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `TICKET_LOG_CHANNEL_ID`
+
+Bấm **Apply / Deploy**! Chỉ mất khoảng **30 giây**, Bot sẽ:
+- Tự tạo bảng `schema=bot` trên Neon PostgreSQL.
+- Tự đăng ký 50 lệnh slash vào server Discord.
+- Hiện **Online 24/24** trên Discord với mọi nút/link trỏ về **`https://angelofkbm-store.vercel.app`**!
+
+### Bước 3: Giữ Bot Thức 24/24 Miễn Phí + Đổi Link SePay Vĩnh Viễn
+Sau khi Render cấp tên miền dạng `https://angelofbkm-discord-bot.onrender.com`:
+1. Kiểm tra Bot sống tại: **`https://angelofbkm-discord-bot.onrender.com/health`** (hiện `"botOnline": true`).
+2. **Đổi Webhook SePay 1 lần duy nhất (bỏ hẳn `cloudflared`):**  
+   Vào trang quản trị SePay → Webhook URL → đổi sang:  
+   **`https://angelofbkm-discord-bot.onrender.com/webhooks/sepay`**
+3. **Giữ Render Free chạy 24/24 không bao giờ ngủ (Miễn phí 0đ):**  
+   - Đăng ký miễn phí tại **https://uptimerobot.com**
+   - Bấm **Add New Monitor** → loại **HTTP(s)** → URL: **`https://angelofbkm-discord-bot.onrender.com/health`** → Interval: **5 minutes** → Save.
+   - *(Nếu muốn chuyên nghiệp 100% không phụ thuộc ping, nâng gói Render từ Free lên Starter \$7/tháng).*
+
+---
+
+## (Tuỳ Chọn) Nếu Sau Này Muốn Chạy Cả Website + Bot Chung Trên 1 VPS / Docker
+Repo vẫn giữ sẵn `server.mjs` và `Dockerfile` ở thư mục gốc:
 ```bash
 npm run build:unified
 npm run start:unified
 ```
-Truy cập `http://localhost:3000/api/system-health` để kiểm tra đồng thời Website + Discord Bot.

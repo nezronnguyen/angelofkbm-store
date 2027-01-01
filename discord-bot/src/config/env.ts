@@ -53,11 +53,13 @@ const normalizedProcessEnv: Record<string, string | undefined> = {
   ...process.env,
   DISCORD_TOKEN: process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || '',
   DATABASE_URL: resolvedBotDbUrl || process.env.DATABASE_URL || '',
+  WEBHOOK_HOST: process.env.WEBHOOK_HOST || '0.0.0.0',
+  WEBHOOK_PORT: process.env.WEBHOOK_PORT || process.env.PORT || '3080',
   PUBLIC_BASE_URL:
     process.env.PUBLIC_BASE_URL ||
     process.env.RENDER_EXTERNAL_URL ||
     process.env.NEXT_PUBLIC_SITE_URL ||
-    `http://127.0.0.1:${process.env.WEBHOOK_PORT || '3080'}`,
+    `http://127.0.0.1:${process.env.WEBHOOK_PORT || process.env.PORT || '3080'}`,
   STORE_WEBSITE_URL: siteFallback,
   STORE_LOGO_URL: process.env.STORE_LOGO_URL || `${siteFallback}/branding/logo-rounded.png`,
   STORE_BANNER_URL: process.env.STORE_BANNER_URL || `${siteFallback}/branding/hero-banner.webp`,

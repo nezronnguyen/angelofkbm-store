@@ -44,14 +44,6 @@ async function bootstrap(): Promise<void> {
   await ensureProductCategories(prisma);
   logger.info('PostgreSQL (bot schema) connected and base storefront categories verified.');
 
-  if (env.AUTO_DEPLOY_COMMANDS && env.DISCORD_CLIENT_ID) {
-    try {
-      await deploySlashCommands({ global: !env.DISCORD_GUILD_ID });
-    } catch (err) {
-      logger.warn('Auto slash-command sync failed (continuing startup)', { error: String(err) });
-    }
-  }
-
   const client = createDiscordClient();
   const ctx: BotContext = {
     client,
@@ -67,6 +59,12 @@ async function bootstrap(): Promise<void> {
   if (env.WEBHOOK_ENABLED) {
     webhookServer = await startWebhookServer(prisma, client, env.WEBHOOK_HOST, env.WEBHOOK_PORT);
     ctx.webhookRunning = true;
+  }
+
+  if (env.AUTO_DEPLOY_COMMANDS && env.DISCORD_CLIENT_ID) {
+    deploySlashCommands({ global: !env.DISCORD_GUILD_ID }).catch((err) => {
+      logger.warn('Auto slash-command sync failed (continuing startup)', { error: String(err) });
+    });
   }
 
   let shuttingDown = false;

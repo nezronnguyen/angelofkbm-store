@@ -65,17 +65,25 @@ export function createWebhookApp(
     }),
   );
 
+  app.get('/', (_req: Request, res: Response) => {
+    const siteUrl = env.STORE_WEBSITE_URL || 'https://angelofkbm-store.vercel.app';
+    res.redirect(302, siteUrl);
+  });
+
   app.get('/health', async (_req: Request, res: Response) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
       res.status(200).json({
         status: 'ok',
-        service: 'AngelOfBKM Payment Webhook & SePay Gateway',
+        service: 'AngelOfBKM Discord Bot 24/7 & SePay Webhook',
+        botOnline: Boolean(client?.isReady()),
+        botTag: client?.user?.tag ?? null,
+        websiteUrl: env.STORE_WEBSITE_URL || 'https://angelofkbm-store.vercel.app',
         sepayPgEnabled: isSePayPgConfigured(options.sepayPgOverride),
         timestamp: new Date().toISOString(),
       });
     } catch {
-      res.status(503).json({ status: 'degraded', service: 'AngelOfBKM Payment Webhook' });
+      res.status(503).json({ status: 'degraded', service: 'AngelOfBKM Discord Bot 24/7' });
     }
   });
 

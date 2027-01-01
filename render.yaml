@@ -1,47 +1,45 @@
+# ==============================================================================
+# ANGELOFBKM STUDIO — 24/7 Discord Bot Companion for angelofkbm-store.vercel.app
+# Website chính tiếp tục chạy siêu nhanh trên Vercel: https://angelofkbm-store.vercel.app
+# Render chỉ chạy riêng Bot Discord + SePay Webhook (~70MB RAM, nhẹ & mượt trên gói Free)
+# dùng chung đúng Database Neon PostgreSQL (schema=bot) của Vercel.
+# ==============================================================================
+
 services:
   - type: web
-    name: angelofbkm-studio
+    name: angelofbkm-discord-bot
     runtime: node
-    # 'free' cho phép deploy ngay không cần thẻ (kết hợp UptimeRobot ping mỗi 5 phút).
-    # Đổi sang 'starter' ($7/tháng) để chạy 24/7 chuyên dụng không bao giờ ngủ.
+    rootDir: discord-bot
+    # 'free' chạy miễn phí 0đ (kết hợp UptimeRobot ping /health mỗi 5 phút).
+    # Đổi sang 'starter' ($7/tháng) nếu muốn 100% không bao giờ sleep.
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build:unified
-    startCommand: npm run start:unified
-    healthCheckPath: /api/system-health
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: TZ
         value: Asia/Ho_Chi_Minh
-      - key: BOT_ENABLED
-        value: "true"
       - key: AUTO_DEPLOY_COMMANDS
         value: "true"
+      - key: STORE_WEBSITE_URL
+        value: https://angelofkbm-store.vercel.app
       - key: DATABASE_URL
-        sync: false
-      - key: AUTH_SECRET
-        sync: false
-      - key: NEXTAUTH_URL
-        sync: false
-      - key: NEXT_PUBLIC_SITE_URL
-        sync: false
-      - key: DISCORD_CLIENT_ID
-        sync: false
-      - key: DISCORD_CLIENT_SECRET
         sync: false
       - key: DISCORD_BOT_TOKEN
         sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
       - key: DISCORD_GUILD_ID
         value: "1584906430740303962"
-      - key: DISCORD_ADMIN_ROLE_IDS
+      - key: ADMIN_ROLE_ID
         value: "1584906430740303969"
-      - key: DISCORD_STAFF_ROLE_IDS
+      - key: STAFF_ROLE_ID
         value: "1584906430740303968"
-      - key: DISCORD_CUSTOMER_ROLE_ID
-        value: "1584906430740303964"
-      - key: DISCORD_BOT_API_SECRET
+      - key: STORE_WEBSITE_API_KEY
         sync: false
       - key: BANK_NAME
         value: ACB
@@ -72,8 +70,4 @@ services:
       - key: TICKET_CATEGORY_ID
         sync: false
       - key: TICKET_LOG_CHANNEL_ID
-        sync: false
-      - key: ADMIN_SEED_EMAIL
-        value: owner@angelofbkm.store
-      - key: ADMIN_SEED_PASSWORD
         sync: false
