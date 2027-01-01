@@ -49,9 +49,18 @@ const siteFallback = (
   .trim()
   .replace(/\/$/, '');
 
+function sanitizeToken(raw?: string): string {
+  return (raw || '')
+    .trim()
+    .replace(/^(?:DISCORD_BOT_TOKEN|DISCORD_TOKEN)\s*=\s*/i, '')
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bot\s+/i, '')
+    .trim();
+}
+
 const normalizedProcessEnv: Record<string, string | undefined> = {
   ...process.env,
-  DISCORD_TOKEN: process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || '',
+  DISCORD_TOKEN: sanitizeToken(process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN),
   DATABASE_URL: resolvedBotDbUrl || process.env.DATABASE_URL || '',
   WEBHOOK_HOST: process.env.WEBHOOK_HOST || '0.0.0.0',
   WEBHOOK_PORT: process.env.WEBHOOK_PORT || process.env.PORT || '3080',

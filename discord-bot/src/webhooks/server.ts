@@ -24,6 +24,28 @@ import {
   SePayPgRuntimeConfig,
 } from '../modules/payment/sepayPgService';
 
+export interface DiscordDiagnostics {
+  state: string;
+  gatewayHttpStatus: number | null;
+  retryAfterSec: number | null;
+  lastError: string | null;
+  rateLimited: boolean;
+  updatedAt: string;
+}
+
+export const discordDiagnostics: DiscordDiagnostics = {
+  state: 'initializing',
+  gatewayHttpStatus: null,
+  retryAfterSec: null,
+  lastError: null,
+  rateLimited: false,
+  updatedAt: new Date().toISOString(),
+};
+
+export function updateDiscordDiagnostics(patch: Partial<DiscordDiagnostics>): void {
+  Object.assign(discordDiagnostics, patch, { updatedAt: new Date().toISOString() });
+}
+
 export interface WebhookServerOptions {
   webhookSecret?: string;
   ipnSecret?: string;
@@ -78,6 +100,7 @@ export function createWebhookApp(
         service: 'AngelOfBKM Discord Bot 24/7 & SePay Webhook',
         botOnline: Boolean(client?.isReady()),
         botTag: client?.user?.tag ?? null,
+        discord: discordDiagnostics,
         websiteUrl: env.STORE_WEBSITE_URL || 'https://angelofkbm-store.vercel.app',
         sepayPgEnabled: isSePayPgConfigured(options.sepayPgOverride),
         timestamp: new Date().toISOString(),

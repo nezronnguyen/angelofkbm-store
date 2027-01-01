@@ -24,7 +24,7 @@ services:
       - key: TZ
         value: Asia/Ho_Chi_Minh
       - key: AUTO_DEPLOY_COMMANDS
-        value: "true"
+        value: "false"
       - key: STORE_WEBSITE_URL
         value: https://angelofkbm-store.vercel.app
       - key: DISCORD_CLIENT_ID
